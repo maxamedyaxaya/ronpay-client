@@ -125,17 +125,9 @@ function save() {
   }
 }
 
-export type AuthenticatorSetup = { secret: string; uri: string };
-
-/** Step 1: email + password. On the very first login it also returns the authenticator setup. */
-export async function login(email: string, password: string): Promise<{ devCode?: string; setup?: AuthenticatorSetup }> {
-  const r = await post<{ setup: AuthenticatorSetup | null }>('/login', { email, password });
-  return r.setup ? { setup: r.setup } : {};
-}
-
-/** Step 2: the 6-digit code from the authenticator app. */
-export async function verify2fa(code: string): Promise<AdminSession> {
-  const admin = await post<AdminSession>('/login/verify', { code });
+/** Email + password: the session cookie is set by this panel's server; here only the name is kept. */
+export async function login(email: string, password: string): Promise<AdminSession> {
+  const admin = await post<AdminSession>('/login', { email, password });
   session = { ...admin, lastActive: Date.now() };
   save();
   return admin;

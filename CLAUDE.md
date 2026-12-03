@@ -58,7 +58,7 @@ Package manager: **npm** (no pnpm, no yarn, **no npm workspaces**). Node 20+, np
 - Folder layout in `api/src`: `routes/` (only HTTP: parse, validate, call a service), `services/` (business logic and money rules), `middleware/` (auth, validate, idempotency, audit log, errors), `jobs/` (weekly reward, notifications), `lib/` (prisma client, logger).
 - Routes never touch Prisma directly: they call a service. Every money action lives in a service function that runs inside `prisma.$transaction`.
 - Use `async` handlers with one error-handling middleware. Return errors as `{ error: { code, message } }`, e.g. `INSUFFICIENT_BALANCE`, `BELOW_MINIMUM`.
-- Admin routes live under `/admin/*` with their own auth middleware (2FA) and the audit-log middleware.
+- Admin routes live under `/admin/*` with their own auth middleware (email + password admin login) and the audit-log middleware.
 
 ## 3. Commands
 
@@ -175,7 +175,7 @@ There are **two kinds of links**. The personal invite also has a **code** that c
 Pages: Dashboard, Users, User detail, Referral tree, Packages, Purchases, Deposits, Withdrawals, Daily rewards & leaderboard, Notifications. Not designed yet: Content, Support, Reports, Staff & roles, Audit log, Settings.
 - **Home posters** (Content): the admin uploads images (2:1, e.g. 1200×600), orders them, switches each on/off and may give each a link (an app path like `/packages` or a web address). Members see them as a swipeable banner on Home.
 - Settings also hold the member-facing links: WhatsApp support number, WhatsApp group link, and **Follow us** links (Facebook, TikTok, Instagram, YouTube, X, Telegram; an empty link hides that network).
-- Login with email + password + **2FA**, session timeout, role-based staff permissions.
+- Login with **email + password only** (owner's choice, Dec 2026: no authenticator app or 2FA), rate-limited tries, session timeout, role-based staff permissions.
 - **Every admin action is written to `audit_log`** (who, what, when, before/after). Manual balance adjustments require a reason.
 - Accounts can be **flagged** automatically (many sign-ups from one link in minutes, shared device, self-invite attempt). While flagged, invite rewards are held and the account is hidden from the leaderboard.
 

@@ -19,7 +19,6 @@ const mock = {
 type Api = Omit<typeof mock, 'badges'>;
 export const api: Api = usingRealApi ? real : mock;
 export const auth = usingRealApi
-  ? { login: real.login, verify2fa: real.verify2fa, readSession: real.readSession, touch: real.touch, logout: real.logout }
-  : { ...mockAuth, login: async (email: string, password: string): ReturnType<typeof real.login> => mockAuth.login(email, password) };
-export type { AuthenticatorSetup } from './real';
+  ? { login: real.login, readSession: real.readSession, touch: real.touch, logout: real.logout }
+  : mockAuth;
 export type * from './types';
