@@ -2,17 +2,15 @@ import path from 'node:path';
 import type { NextConfig } from 'next';
 
 /**
- * API_URL (server setting, e.g. http://localhost:4000): the member pages call /api/…, which is
- * forwarded to the RoomPay API. Same address as the website, so the login cookie is first-party.
- * Without API_URL the website keeps using its built-in sample data (lib/api/mock).
+ * API_URL (server setting, e.g. http://localhost:4000): the member pages call /api/…, which
+ * proxy.ts forwards to the RoomPay API (same address as the website, so the login cookie is
+ * first-party). Without API_URL the website keeps using its built-in sample data (lib/api/mock).
+ * Set API_URL before building: the build decides which one the pages use.
  */
 const apiUrl = process.env.API_URL?.replace(/\/$/, '');
 
 const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_REAL_API: apiUrl ? '1' : '' },
-  async rewrites() {
-    return apiUrl ? [{ source: '/api/:path*', destination: `${apiUrl}/:path*` }] : [];
-  },
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {

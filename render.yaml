@@ -1,0 +1,36 @@
+# Render settings for the RoomPay website and admin panel (Dashboard → New → Blueprint).
+# Secrets are never in this file: Render asks for every "sync: false" value when you create it.
+# Both need the API's address (API_URL) BEFORE they are built, and the same PROXY_KEY as the API.
+services:
+  - type: web
+    name: ronpay-web
+    runtime: node
+    region: ohio
+    plan: free
+    rootDir: web
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npx next start -p $PORT
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # The RoomPay API, e.g. https://ronpay-api.onrender.com
+      - key: API_URL
+        sync: false
+      - key: PROXY_KEY
+        sync: false
+
+  - type: web
+    name: ronpay-admin
+    runtime: node
+    region: ohio
+    plan: free
+    rootDir: admin
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npx next start -p $PORT
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: API_URL
+        sync: false
+      - key: PROXY_KEY
+        sync: false
