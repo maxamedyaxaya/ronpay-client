@@ -166,7 +166,7 @@ function Body({ tier, config, balance: liveBalance, link, linkMissing }: { tier:
             autoCapitalize="characters"
             autoCorrect="off"
             maxLength={6}
-            hint={code ? (codeComplete ? undefined : 'Codes have 6 letters and numbers') : 'Required. Ask the member who invited you for their code.'}
+            hint={code ? (codeComplete ? undefined : 'Codes have 6 letters and numbers') : 'Required. Ask the member who invited you, or message support on WhatsApp for a code.'}
             error={codeError}
           />
           {owner.data && codeComplete && !codeError ? (
@@ -202,7 +202,14 @@ function Body({ tier, config, balance: liveBalance, link, linkMissing }: { tier:
           Deposit at least {formatUsd(serverMissing ?? missing)} to buy this package.
         </Notice>
       ) : otherError ? (
-        <Notice tone="danger" title="Something went wrong. Please try again." />
+        <Notice
+          tone="danger"
+          title={
+            isApiError(buy.error) && buy.error.code === 'PACKAGE_NOT_FULL'
+              ? `You already have an active ${TIER_NAMES[tier]} package. Buy it again when its link is full.`
+              : 'Something went wrong. Please try again.'
+          }
+        />
       ) : null}
 
       {paid ? (

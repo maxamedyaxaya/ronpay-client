@@ -24,6 +24,7 @@ import type {
   RewardRow,
   SentNotification,
   Settings,
+  SettingsChange,
   TierKey,
   TreeNode,
   WithdrawalRow,
@@ -562,7 +563,7 @@ const describe = (v: unknown): string =>
   typeof v === 'bigint' ? formatUsd(v) : Array.isArray(v) ? v.join(', ') : typeof v === 'object' && v ? JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? formatUsd(x) : x)) : String(v);
 
 /** Save part of the settings. Each changed value gets its own audit-log line with before/after. */
-export async function saveSettings(change: Partial<Settings>, label: string) {
+export async function saveSettings(change: SettingsChange, label: string) {
   await delay();
   const s = db.settings;
   if (change.withdraw) {
@@ -582,11 +583,24 @@ export async function saveSettings(change: Partial<Settings>, label: string) {
     if (db.members.some((m) => m.inviteCode === change.housePurchaseCode))
       throw new ApiError('VALIDATION', 'A member already has this code. Pick another one.');
   }
-  if (change.daily && change.daily.weeklyTotal < 0n) throw new ApiError('VALIDATION', 'The weekly total can’t be negative.');
+  if (change.daily && (change.daily.days.length !== 7 || change.daily.days.some((x) => x < 0n))) throw new ApiError('VALIDATION', 'Set an amount (0 or more) for each of the 7 days.');
   if (change.leaderboard && change.leaderboard.periods.length === 0) throw new ApiError('VALIDATION', 'Show at least one period.');
   if (change.supportWhatsApp !== undefined && !/^\d{8,15}$/.test(change.supportWhatsApp))
     throw new ApiError('VALIDATION', 'WhatsApp number: digits only, with the country code (e.g. 252631234567).');
+  const dc = change.daily;
+  if (dc) {
+    const was = dc.week === 'next' ? s.daily.nextDays : s.daily.days;
+    if (was.some((x, i) => x !== dc.days[i])) audit('Changed setting', `${label} · ${dc.week === 'next' ? 'next week' : 'this week'}`, describe(was), describe(dc.days));
+    const days = [...dc.days];
+    // Like the server: this week's amounts carry on into next week unless next week was set on its own.
+    const nextSeparate = s.daily.nextDays.some((x, i) => x !== s.daily.days[i]);
+    if (dc.week === 'next') s.daily = { ...s.daily, nextDays: days };
+    else s.daily = { ...s.daily, days, weeklyTotal: days.reduce((a, b) => a + b, 0n), nextDays: nextSeparate ? s.daily.nextDays : days };
+    s.daily.enabled = dc.enabled;
+    s.daily.missedRule = dc.missedRule;
+  }
   for (const [k, v] of Object.entries(change) as [keyof Settings, unknown][]) {
+    if (k === 'daily') continue;
     const before = describe(s[k]);
     const after = describe(v);
     if (before === after) continue;

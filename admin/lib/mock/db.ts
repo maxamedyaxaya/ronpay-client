@@ -118,7 +118,7 @@ function seed() {
       deposit: 'Deposits are confirmed in less than 30 minutes after our team checks your payment.',
       withdraw: 'Withdrawals are reviewed and sent within 24 hours. You’ll get a notification with the reference.',
     },
-    daily: { enabled: true, weeklyTotal: 1000n, missedRule: 'LOSE' },
+    daily: { enabled: true, weeklyTotal: 1001n, days: Array<bigint>(7).fill(143n), nextDays: Array<bigint>(7).fill(143n), thisWeekStart: '2026-11-30', missedRule: 'LOSE' },
     leaderboard: { enabled: true, periods: ['today', 'week', 'month', 'all'], size: 20, hideFlagged: true },
     supportWhatsApp: '252630000000',
     whatsappGroupUrl: 'https://chat.whatsapp.com/REPLACE-WITH-GROUP-LINK',
@@ -283,7 +283,7 @@ function seed() {
   }
 
   // Daily rewards: members with a package claim most days of the last 3 weeks.
-  const dailyAmount = (settings.daily.weeklyTotal * 2n + 7n) / 14n;
+  const dailyAmount = settings.daily.days[0];
   for (const m of members) {
     const first = owned.filter((o) => o.memberId === m.id).sort((a, b) => a.boughtAt.getTime() - b.boughtAt.getTime())[0];
     if (!first) continue;

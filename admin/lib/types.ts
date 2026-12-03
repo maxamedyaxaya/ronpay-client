@@ -158,13 +158,21 @@ export type Settings = {
   housePurchaseCode: string;
   withdraw: { minimum: bigint; dailyLimit: bigint; holdDays: number; feePercent: number };
   notes: { deposit: string; withdraw: string };
-  daily: { enabled: boolean; weeklyTotal: bigint; missedRule: MissedDayRule };
+  /**
+   * Daily reward (CLAUDE.md §4.6): days / nextDays are Mon–Sun of this week and next week (next is
+   * this week's unless set on its own); weeklyTotal is the sum of this week's days.
+   */
+  daily: { enabled: boolean; missedRule: MissedDayRule; weeklyTotal: bigint; days: bigint[]; nextDays: bigint[]; thisWeekStart: string };
   leaderboard: { enabled: boolean; periods: LeaderPeriod[]; size: number; hideFlagged: boolean };
   supportWhatsApp: string;
   whatsappGroupUrl: string;
   social: Record<SocialNetwork, string>;
   sessionTimeoutMinutes: number;
 };
+
+/** What the admin saves for the daily reward: 7 day amounts (Mon–Sun) and which week they are for. */
+export type DailyChange = { enabled: boolean; missedRule: MissedDayRule; days: bigint[]; week: 'this' | 'next' };
+export type SettingsChange = Partial<Omit<Settings, 'daily'>> & { daily?: DailyChange };
 
 export type Poster = { id: string; title: string; imageUrl: string; link: string; active: boolean; order: number };
 

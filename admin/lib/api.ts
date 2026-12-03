@@ -14,6 +14,11 @@ const mock = {
   audienceSize: async (a: Parameters<typeof mockServer.audienceSize>[0]) => mockServer.audienceSize(a),
   /** Sample data: the image stays in this browser only. */
   uploadPoster: async (file: File) => URL.createObjectURL(file),
+  /** Sample data: emails are pretend, so there are no test codes to show here. */
+  getTestCodes: async (id: string) => {
+    void id;
+    return { testMode: false, confirm: null as string | null, reset: null as string | null };
+  },
 };
 
 type Api = Omit<typeof mock, 'badges'>;

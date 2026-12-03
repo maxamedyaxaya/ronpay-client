@@ -5,6 +5,7 @@ import { KeyRound } from 'lucide-react';
 
 import { TestBox, TextInput } from '@/components/ui';
 import { authApi } from '@/lib/api';
+import { useConfig } from '@/lib/api/hooks';
 
 export function AuthTitle({ title, body }: { title: string; body?: string }) {
   return (
@@ -43,23 +44,34 @@ export function codeErrorText(code?: string, left?: unknown): string {
 }
 
 /**
- * TEST MODE ONLY. Shows the 6-digit code the pretend server "emailed", because no real email is
- * sent yet. Renders nothing in a production build. Remove when a real email service is connected.
+ * TEST MODE (no email service connected yet). Confirm email: shows the member their own code.
+ * Forgot password: the live site never shows the code (anyone could type someone else's email),
+ * so it tells the member to ask support, who see it in the admin panel. With sample data or on a
+ * developer's computer the reset code is shown too. Shows nothing once real emails are sent.
  * `version` changes whenever a new code is sent, so the box shows the newest one.
  */
 export function DevCodeBox({ purpose, email, version }: { purpose: 'confirm' | 'reset'; email?: string; version?: number }) {
+  const config = useConfig();
   const code = useQuery({
     queryKey: ['devCode', purpose, email, version],
     queryFn: () => authApi.devGetCode(purpose, email),
-    enabled: process.env.NODE_ENV !== 'production',
     staleTime: 0,
   });
-  if (!code.data) return null;
-  return (
-    <TestBox>
-      <p className="text-[13px]">
-        Your code is <span className="font-mono font-bold tracking-widest">{code.data}</span>
-      </p>
-    </TestBox>
-  );
+  if (code.data) {
+    return (
+      <TestBox>
+        <p className="text-[13px]">
+          Your code is <span className="font-mono font-bold tracking-widest">{code.data}</span>
+        </p>
+      </TestBox>
+    );
+  }
+  if (purpose === 'reset' && config.data?.testMode && !code.isLoading) {
+    return (
+      <TestBox>
+        <p className="text-[13px]">Emails aren’t switched on yet. Message support on WhatsApp and they’ll give you your code.</p>
+      </TestBox>
+    );
+  }
+  return null;
 }

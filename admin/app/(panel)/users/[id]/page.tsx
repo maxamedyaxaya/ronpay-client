@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ChevronLeft, KeyRound, LogOut, ShieldOff, ShieldCheck, Flag } from 'lucide-react';
+import { ChevronLeft, FlaskConical, KeyRound, LogOut, ShieldOff, ShieldCheck, Flag } from 'lucide-react';
 
 import { MemberBadge } from '@/components/MemberBadge';
 import { Avatar, Button, Card, CardHeader, Empty, Notice, Pills, PromptDialog, QueryView, SlotBar, Stat, TextArea, TextInput, Tier, cn, useToast } from '@/components/ui';
@@ -227,6 +227,7 @@ function Body({ m }: { m: MemberDetail }) {
               Log out of all devices
             </Button>
           </Card>
+          <TestCodes id={m.id} />
         </div>
       </div>
 
@@ -258,6 +259,49 @@ function Body({ m }: { m: MemberDetail }) {
         run={(reason) => api.clearFlag(m.id, reason)}
       />
     </>
+  );
+}
+
+/**
+ * Test mode (no email service yet): the member's current confirm and password-reset codes, so
+ * support can give them on WhatsApp. Shown only on request; viewing them is written to the audit log.
+ */
+function TestCodes({ id }: { id: string }) {
+  const [codes, setCodes] = useState<{ testMode: boolean; confirm: string | null; reset: string | null }>();
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const show = async () => {
+    setBusy(true);
+    try {
+      setCodes(await api.getTestCodes(id));
+    } catch (e) {
+      toast(errorText(e), 'danger');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card className="flex flex-col gap-3 p-5">
+      <div className="flex items-center gap-2">
+        <FlaskConical className="size-4 text-violet" aria-hidden />
+        <h2 className="text-[15px] font-bold">Email codes (test mode)</h2>
+      </div>
+      <p className="text-xs text-muted">Until emails are switched on, members get their codes from support. Only give a code to the member themselves.</p>
+      {codes && !codes.testMode ? <p className="text-sm text-muted">Emails are switched on, so codes go straight to the member.</p> : null}
+      {codes?.testMode ? (
+        <dl className="flex flex-col gap-2 text-sm">
+          {([['Confirm email', codes.confirm], ['Password reset', codes.reset]] as const).map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-4">
+              <dt className="text-muted">{k}</dt>
+              <dd className={cn('font-mono font-bold tracking-widest', v ? '' : 'font-sans font-normal tracking-normal text-muted')}>{v ?? 'None in the last 15 min'}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      <Button variant="secondary" loading={busy} onClick={() => void show()}>
+        {codes ? 'Refresh codes' : 'Show codes'}
+      </Button>
+    </Card>
   );
 }
 

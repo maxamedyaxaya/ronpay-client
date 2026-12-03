@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 
-import { ButtonLink, HexBadge, MiniStats, PageTitle, Pill, QueryView } from '@/components/ui';
+import { Button, ButtonLink, HexBadge, MiniStats, PageTitle, Pill, QueryView } from '@/components/ui';
 import type { Config, OwnedPackage } from '@/lib/api';
 import { both, useConfig, usePackages } from '@/lib/api/hooks';
 import { cn } from '@/lib/cn';
@@ -24,6 +24,9 @@ function Body({ config, mine }: { config: Config; mine: OwnedPackage[] }) {
   const owned = new Set(mine.map((p) => p.tier));
   const chosen = config.catalog.find((p) => p.tier === selected) ?? config.catalog[0];
   const chosenPerSale = percentOf(chosen.price, percent);
+  // A tier can be bought again only when every package of it is full (CLAUDE.md §4.4).
+  const notFull = (tier: TierKey) => mine.find((m) => m.tier === tier && m.buyers.length < slots);
+  const open = notFull(chosen.tier);
 
   return (
     <div className="flex flex-col gap-5">
@@ -57,7 +60,7 @@ function Body({ config, mine }: { config: Config; mine: OwnedPackage[] }) {
                 <span className="flex-1">
                   <span className="flex items-center gap-2 font-bold">
                     {TIER_NAMES[p.tier]}
-                    {owned.has(p.tier) ? <Pill tone="success">Active</Pill> : null}
+                    {owned.has(p.tier) ? <Pill tone="success">{notFull(p.tier) ? 'Active' : 'Full'}</Pill> : null}
                   </span>
                   <span className="block text-xs text-muted">Earn {formatUsd(perSale)} per sale on your link</span>
                 </span>
@@ -89,9 +92,15 @@ function Body({ config, mine }: { config: Config; mine: OwnedPackage[] }) {
           <p className="text-xs text-muted">
             {TIER_NAMES[chosen.tier]} · {slots} slots
           </p>
-          <p className="text-[13px] font-semibold">Earn up to {formatUsd(chosenPerSale * BigInt(slots))} from your link</p>
+          <p className="text-[13px] font-semibold">
+            {open ? `Buy again when your link is full · ${open.buyers.length}/${slots} used` : `Earn up to ${formatUsd(chosenPerSale * BigInt(slots))} from your link`}
+          </p>
         </div>
-        <ButtonLink href={`/checkout?tier=${chosen.tier}`}>Buy · {formatUsd(chosen.price, { whole: true })}</ButtonLink>
+        {open ? (
+          <Button disabled>Active</Button>
+        ) : (
+          <ButtonLink href={`/checkout?tier=${chosen.tier}`}>Buy · {formatUsd(chosen.price, { whole: true })}</ButtonLink>
+        )}
       </div>
     </div>
   );

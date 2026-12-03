@@ -12,14 +12,11 @@ import {
   Hexagon,
   Image as ImageIcon,
   LayoutDashboard,
-  LifeBuoy,
   LogOut,
   Network,
   ReceiptText,
   Settings,
-  ShieldCheck,
   Users,
-  BarChart3,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -27,7 +24,7 @@ import { cn } from '@/components/ui';
 import { useBadges } from '@/lib/hooks';
 import type { AdminSession } from '@/lib/types';
 
-type Item = { href: string; label: string; icon: LucideIcon; badge?: 'deposits' | 'withdrawals'; soon?: boolean };
+type Item = { href: string; label: string; icon: LucideIcon; badge?: 'deposits' | 'withdrawals' };
 
 export const NAV: Item[] = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -42,9 +39,6 @@ export const NAV: Item[] = [
   { href: '/content', label: 'Content', icon: ImageIcon },
   { href: '/settings', label: 'Settings', icon: Settings },
   { href: '/audit', label: 'Audit log', icon: FileClock },
-  { href: '#support', label: 'Support', icon: LifeBuoy, soon: true },
-  { href: '#reports', label: 'Reports', icon: BarChart3, soon: true },
-  { href: '#staff', label: 'Staff & roles', icon: ShieldCheck, soon: true },
 ];
 
 export function Sidebar({ admin, onLogout, onNavigate }: { admin: AdminSession; onLogout: () => void; onNavigate?: () => void }) {
@@ -63,14 +57,6 @@ export function Sidebar({ admin, onLogout, onNavigate }: { admin: AdminSession; 
       {NAV.map((item) => {
         const count = item.badge && badges ? badges[item.badge] : 0;
         const Icon = item.icon;
-        if (item.soon)
-          return (
-            <span key={item.href} className="flex h-10 items-center gap-3 rounded-xl px-3 text-[13px] text-muted/60" aria-disabled>
-              <Icon className="size-4" aria-hidden />
-              <span className="flex-1">{item.label}</span>
-              <span className="text-[10px] font-semibold uppercase tracking-wider">Soon</span>
-            </span>
-          );
         return (
           <Link
             key={item.href}

@@ -8,7 +8,7 @@ import { api } from '@/lib/api';
 import { errorText } from '@/lib/errors';
 import { useAction, useSettings } from '@/lib/hooks';
 import { formatUsd, parseUsd } from '@/lib/money';
-import type { Settings, SocialNetwork } from '@/lib/types';
+import type { Settings, SettingsChange, SocialNetwork } from '@/lib/types';
 
 const NETWORKS: { key: SocialNetwork; label: string }[] = [
   { key: 'facebook', label: 'Facebook' },
@@ -56,7 +56,7 @@ function useSave(label: string) {
   const toast = useToast();
   const save = useAction(api.saveSettings);
   const [error, setError] = useState<string>();
-  const run = (change: Partial<Settings>) => {
+  const run = (change: SettingsChange) => {
     setError(undefined);
     save.mutate([change, label], { onSuccess: () => toast(`${label} saved`), onError: (e) => setError(errorText(e)) });
   };

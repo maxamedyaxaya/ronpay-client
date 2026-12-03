@@ -17,6 +17,6 @@ mobile/expo-env.d.ts
 .neon
 
 # The backend is its own repository (ronpay-server), kept in api/ on this computer.
-api/
+/api/
 # The phone app is its own repository (ronpay-app), kept in mobile/ on this computer.
-mobile/
+/mobile/

@@ -92,7 +92,7 @@ Always run `npm run typecheck` and the tests before saying a task is done. For E
 - No code at sign-up: a new member can use the app right away.
 - **Email confirmation:** a 6-digit code is emailed to confirm the address. Until it is confirmed the member can deposit and buy packages, but **cannot withdraw**.
 - **Forgot password:** a 6-digit code is emailed, valid 15 minutes, cancelled after 5 wrong tries, rate limited. The screen always says "If this email is registered, we sent a code". After a reset the member is logged out on all devices.
-- Emails are sent with **Brevo** (Dec 2026: works without owning a domain, using one verified sender address). In development `EMAIL_PROVIDER="console"` sends nothing and the apps show the code in a test-mode box.
+- Emails are sent with **Brevo** (Dec 2026: works without owning a domain, using one verified sender address). **Test mode** (`EMAIL_PROVIDER="console"`, allowed live until Brevo is set up, Dec 2026): nothing is emailed. A logged-in member sees **their own** confirm code in a test-mode box. A password-reset code is **never shown publicly** (anyone could type another member's email): the apps tell the member to message support, and the admin sees it on the member's page (viewing is written to the audit log). On a developer's computer the reset code is also shown in the app.
 - A member gets an **inviter** only at sign-up: from the **invite code** entered on Create account (filled in by itself when they opened an invite link), or from the package link they signed up through (§4.5.2). It is set once at sign-up and **can never be changed**.
 - The invite code field is optional. A code that belongs to no member **blocks sign-up** until it is fixed or cleared, so nobody signs up thinking they were invited.
 - No self-invites: block the member's own link or code, and links or codes from accounts on the same device.
@@ -116,7 +116,7 @@ Always run `npm run typecheck` and the tests before saying a task is done. For E
 - Tiers: Bronze $1, Silver $5, Gold $10, Platinum $25, Diamond $50, Royal Diamond $100. Price, names and visibility are admin-editable.
 - Packages are paid **only from the wallet balance**. There is no card payment and no Stripe.
 - If the balance is too low, the API returns `INSUFFICIENT_BALANCE` with the missing amount, and the app shows **"Make a deposit"**.
-- A member can own several packages.
+- A member can own several packages, but can buy a tier **again only when every package they own of that tier is full** (all slots used; owner's request, Dec 2026). Until then the apps show the package as **Active** with the Buy button off, and the API refuses with `PACKAGE_NOT_FULL` (`{ used, slots }`).
 - Every package a member buys comes with its own **package link** with **5 slots** (see §4.5.2).
 - At checkout the member **must** type **another member's code** (their 6-character invite code; required since Dec 2026, client request); it works like buying through that member's package link (§4.5.2). The app shows whose code it is before paying. A purchase without a code is refused (`CODE_REQUIRED`).
 - **RoomPay code** (admin setting `house_purchase_code`, placeholder `RPAY23`): always accepted at checkout, for buyers who have no member code with free slots (e.g. the first buyers of a tier). It pays no package-link reward and uses no slot; the §4.5.1 invite reward still applies as usual. It can never equal a member's invite code.
@@ -134,7 +134,7 @@ There are **two kinds of links**. The personal invite also has a **code** that c
 - The reward is created in the same database transaction as that first package purchase (transaction type `REFERRAL_REWARD`).
 
 #### 4.5.2 Package link (% of the price, 5 slots)
-- Each package a member buys has its **own package link**. Buying the same tier again gives a new package with a new link and 5 new slots.
+- Each package a member buys has its **own package link**. Buying the same tier again (allowed once the old link is full, §4.4) gives a new package with a new link and 5 new slots.
 - When someone opens a package link and buys **the same package tier** through it, the link owner earns a **percentage of that package's price** (admin-editable setting `package_link_reward_percent`, starting value **90%** from the client's design, e.g. Bronze $1 → $0.90), credited as `PACKAGE_LINK_REWARD`. The amount is rounded **down** to whole $0.0001 units.
 - On the Team page, a **full** package link is hidden once the member owns a newer package of the same tier (client request, Dec 2026). It still exists and its history stays in the wallet.
 - Each package link has **5 slots** (admin-editable setting `package_link_slots`). Each purchase through the link uses one slot. When all slots are used, **the link stops working**.
@@ -146,8 +146,9 @@ There are **two kinds of links**. The personal invite also has a **code** that c
 - **Member code at checkout** (client request, Nov 2026; required since Dec 2026, see §4.4): typing a member's invite code at checkout counts as buying through their package link of **that tier**: the owner earns the package-link reward and one slot is used on their **oldest package of that tier with free slots**. Refused (and nothing is written) if the code is unknown (`INVITE_NOT_FOUND`), is the buyer's own (`SELF_INVITE`), or the owner has no package of that tier with free slots (`NO_FREE_SLOTS`). It never changes the buyer's inviter. If the code owner is also the buyer's inviter and it is the buyer's first package, the owner gets only the package-link reward (same rule as above).
 
 ### 4.6 Daily reward
-- For each week the admin sets **one weekly total** (e.g. $0.10) that applies to everyone. It is not per package.
-- Daily amount = weekly total ÷ 7, stored to **4 decimals** (e.g. $0.0143).
+- For each week the admin sets a **weekly total** (e.g. $0.10) that applies to everyone, not per package. It is split evenly into the 7 days (÷ 7, **4 decimals**, e.g. $0.0143), and the admin can then **change each day (Mon–Sun) on its own** (owner's request, Dec 2026); the weekly total is then the sum of the 7 days.
+- The admin saves the days for **this week** (applies at once) or **next week**. A week's amounts carry on to the following weeks until new ones are set (`weekly_rewards.dayAmounts`; old rows without days pay total ÷ 7).
+- A claim pays **that day's** amount, also a missed day claimed later under `CLAIM_UNTIL_WEEK_END`.
 - Only members with at least one active package can claim. One claim per member per calendar day (unique key).
 - Missed-day rule (admin setting): `LOSE` (the day is gone) or `CLAIM_UNTIL_WEEK_END`.
 - A new 7-day cycle starts automatically each week.
@@ -172,7 +173,7 @@ There are **two kinds of links**. The personal invite also has a **code** that c
 - Always in English. The admin can send announcements to all members, one package group or one member.
 
 ### 4.10 Admin panel
-Pages: Dashboard, Users, User detail, Referral tree, Packages, Purchases, Deposits, Withdrawals, Daily rewards & leaderboard, Notifications. Not designed yet: Content, Support, Reports, Staff & roles, Audit log, Settings.
+Pages: Dashboard, Users, User detail, Referral tree, Packages, Purchases, Deposits, Withdrawals, Daily rewards & leaderboard, Notifications, Content, Settings, Audit log. **No Support, Reports or Staff & roles pages** (owner's choice, Dec 2026); members' help goes through WhatsApp support.
 - **Home posters** (Content): the admin uploads images (2:1, e.g. 1200×600), orders them, switches each on/off and may give each a link (an app path like `/packages` or a web address). Members see them as a swipeable banner on Home.
 - Settings also hold the member-facing links: WhatsApp support number, WhatsApp group link, and **Follow us** links (Facebook, TikTok, Instagram, YouTube, X, Telegram; an empty link hides that network).
 - Login with **email + password only** (owner's choice, Dec 2026: no authenticator app or 2FA), rate-limited tries, session timeout, role-based staff permissions.

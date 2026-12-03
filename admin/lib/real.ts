@@ -54,6 +54,8 @@ export const setMemberStatus: Fn['setMemberStatus'] = async (id, status, reason)
 export const clearFlag: Fn['clearFlag'] = async (id, reason) => void (await post(`/members/${q(id)}/clear-flag`, { reason }));
 export const logoutAllDevices: Fn['logoutAllDevices'] = async (id) => void (await post(`/members/${q(id)}/log-out`));
 export const sendPasswordReset: Fn['sendPasswordReset'] = async (id) => void (await post(`/members/${q(id)}/password-reset`));
+/** Test mode (no email service yet): the member's current email codes, to give on WhatsApp. */
+export const getTestCodes = (id: string) => call<{ testMode: boolean; confirm: string | null; reset: string | null }>(`/members/${q(id)}/test-codes`);
 export const getTree = () => call<R<'getTree'>>('/tree');
 export const suspendChain = async (id: string, reason: string) => (await post<{ count: number }>(`/members/${q(id)}/suspend-chain`, { reason })).count;
 
