@@ -1,0 +1,24 @@
+@import "tailwindcss";
+/* Design tokens: same values as the mobile app (CLAUDE.md §7). */
+@config "../tailwind-preset.js";
+
+@layer base {
+  html,
+  body {
+    background: theme(colors.bg);
+    color: theme(colors.ink);
+    font-family: theme(fontFamily.sans);
+  }
+  ::selection {
+    background: theme(colors.primary / 40%);
+  }
+  /* Number inputs without the browser's spin buttons. */
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  * {
+    scrollbar-color: theme(colors.border) transparent;
+  }
+}

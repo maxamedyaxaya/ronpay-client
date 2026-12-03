@@ -1,0 +1,22 @@
+node_modules/
+.expo/
+.next/
+dist/
+build/
+web-build/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+# Expo native folders are generated (Continuous Native Generation)
+mobile/ios/
+mobile/android/
+mobile/expo-env.d.ts
+.neon
+
+# The backend is its own repository (ronpay-server), kept in api/ on this computer.
+api/
+# The phone app is its own repository (ronpay-app), kept in mobile/ on this computer.
+mobile/

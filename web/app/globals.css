@@ -1,0 +1,42 @@
+@import "tailwindcss";
+/* Design tokens: same values as the mobile app and admin panel (CLAUDE.md §7). */
+@config "../tailwind-preset.js";
+
+@layer base {
+  html,
+  body {
+    background: theme(colors.bg);
+    color: theme(colors.ink);
+    font-family: theme(fontFamily.sans);
+  }
+  ::selection {
+    background: theme(colors.primary / 40%);
+  }
+  * {
+    scrollbar-color: theme(colors.border) transparent;
+  }
+}
+
+/* Welcome / landing sky: purple northern lights, like the app's welcome screen. */
+.aurora {
+  background:
+    radial-gradient(60% 45% at 20% 18%, color-mix(in srgb, theme(colors.purple) 38%, transparent), transparent 70%),
+    radial-gradient(50% 40% at 80% 10%, color-mix(in srgb, theme(colors.violet) 30%, transparent), transparent 70%),
+    radial-gradient(70% 50% at 50% 40%, color-mix(in srgb, theme(colors.tier.royal) 14%, transparent), transparent 75%);
+  animation: aurora-drift 14s ease-in-out infinite alternate;
+}
+@keyframes aurora-drift {
+  from {
+    transform: translateX(-2%) scaleY(1);
+    opacity: 0.85;
+  }
+  to {
+    transform: translateX(2%) scaleY(1.06);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aurora {
+    animation: none;
+  }
+}

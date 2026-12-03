@@ -1,0 +1,20 @@
+{
+  "name": "roonpay",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Root only holds scripts. Each app folder (mobile, api, admin, web) has its own package.json and node_modules.",
+  "scripts": {
+    "install:all": "npm install --prefix mobile && npm install --prefix api && npm install --prefix admin && npm install --prefix web",
+    "dev": "npm start --prefix mobile",
+    "lint": "npm run lint --prefix mobile && npm run lint --prefix api && npm run lint --prefix admin && npm run lint --prefix web",
+    "typecheck": "npm run typecheck --prefix mobile && npm run typecheck --prefix api && npm run typecheck --prefix admin && npm run typecheck --prefix web",
+    "dev:admin": "npm run dev --prefix admin",
+    "dev:web": "npm run dev --prefix web",
+    "dev:api": "npm run dev --prefix api",
+    "test:api": "npm test --prefix api"
+  },
+  "engines": {
+    "node": ">=20",
+    "npm": ">=10"
+  }
+}
