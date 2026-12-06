@@ -27,6 +27,8 @@ export type ApiErrorCode =
   /** Owns a package of this tier that still has free slots (§4.4). */
   | 'PACKAGE_NOT_FULL'
   | 'CODE_REQUIRED'
+  /** The admin turned off the member's withdraw method (§4.7). */
+  | 'METHOD_OFF'
   // From the real API: suspended account, a repeat still running, a clash, the server or the connection.
   | 'FORBIDDEN'
   | 'IDEMPOTENCY_IN_PROGRESS'

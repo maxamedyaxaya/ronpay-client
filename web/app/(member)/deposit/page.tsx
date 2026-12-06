@@ -6,17 +6,17 @@ import { useRouter } from 'next/navigation';
 import { Button, Card, CopyRow, Field, Notice, PageTitle, QueryView, TextInput } from '@/components/ui';
 import { isApiError, type DepositAccounts } from '@/lib/api';
 import { useConfig, useIdempotencyKey, useSubmitDeposit } from '@/lib/api/hooks';
-import { parseUsd } from '@/lib/money';
+import { formatUsd, parseUsd } from '@/lib/money';
 
 type MethodKey = `mobile:${string}` | `bank:${string}`;
 
 // Same as the app's Deposit (CLAUDE.md §4.3): no receipt upload; stays pending until an admin approves.
 export default function DepositPage() {
   const config = useConfig();
-  return <QueryView query={config}>{(c) => <Body accounts={c.depositAccounts} />}</QueryView>;
+  return <QueryView query={config}>{(c) => <Body accounts={c.depositAccounts} minimum={c.deposit.minimum} note={c.notes.deposit} />}</QueryView>;
 }
 
-function Body({ accounts }: { accounts: DepositAccounts }) {
+function Body({ accounts, minimum, note }: { accounts: DepositAccounts; minimum: bigint; note: string }) {
   const router = useRouter();
   const submitDeposit = useSubmitDeposit();
   const key = useIdempotencyKey();
@@ -40,13 +40,13 @@ function Body({ accounts }: { accounts: DepositAccounts }) {
     // Members type amounts in whole cents (CLAUDE.md §5).
     const cents = /^\$?\d[\d,]*(\.\d{1,2})?$/.test(amount.trim());
     const next = {
-      amount: units && cents ? undefined : 'Enter an amount, for example 25.00',
+      amount: !units || !cents ? 'Enter an amount, for example 25.00' : units < minimum ? `The minimum deposit is ${formatUsd(minimum)}.` : undefined,
       payer: payer.trim() ? undefined : kind === 'mobile' ? 'Enter the number you paid from' : 'Enter your name on the account',
       payerAccount: kind === 'bank' && payerAccount.replace(/\s/g, '').length < 4 ? 'Enter the account number you paid from' : undefined,
       reference: reference.trim() ? undefined : 'Enter the transaction reference',
     };
     setErrors(next);
-    if (!units || !cents || next.payer || next.payerAccount || next.reference) return;
+    if (!units || !cents || next.amount || next.payer || next.payerAccount || next.reference) return;
     submitDeposit.mutate(
       { req: { method, amount: units, payer, payerAccount: kind === 'bank' ? payerAccount : undefined, reference }, key: key.get() },
       {
@@ -57,6 +57,7 @@ function Body({ accounts }: { accounts: DepositAccounts }) {
         onError: (err) => {
           key.renew();
           if (isApiError(err) && err.code === 'DUPLICATE_REFERENCE') setErrors({ reference: 'This reference was already sent. Check your wallet history.' });
+          if (isApiError(err) && err.code === 'BELOW_MINIMUM') setErrors({ amount: `The minimum deposit is ${formatUsd((err.details.minimum as bigint) ?? minimum)}.` });
         },
       },
     );
@@ -114,7 +115,7 @@ function Body({ accounts }: { accounts: DepositAccounts }) {
       </Card>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextInput label="Amount (USD)" prefix="$" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="25.00" error={errors.amount} />
+        <TextInput label="Amount (USD)" prefix="$" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="25.00" hint={`Minimum ${formatUsd(minimum)}`} error={errors.amount} />
         <TextInput
           label={kind === 'mobile' ? 'Your phone number' : 'Your name on the account'}
           inputMode={kind === 'mobile' ? 'tel' : 'text'}
@@ -147,7 +148,8 @@ function Body({ accounts }: { accounts: DepositAccounts }) {
         error={errors.reference}
       />
 
-      <Notice tone="warning" title="Deposits are confirmed in less than 30 minutes after our team checks your payment." />
+      {/* The admin's message (CLAUDE.md §4.3). */}
+      <Notice tone="warning" title={note} />
       {submitDeposit.isError && !(isApiError(submitDeposit.error) && submitDeposit.error.code === 'DUPLICATE_REFERENCE') ? (
         <Notice tone="danger" title="Something went wrong. Please try again." />
       ) : null}

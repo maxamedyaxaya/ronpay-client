@@ -20,9 +20,10 @@ export default function WithdrawNumberPage() {
 
 function Form({ profile, config }: { profile: Profile; config: Config }) {
   const save = useSetWithdrawNumber();
-  const methods = config.depositAccounts.mobile;
+  // The admin's list of methods members can be paid to (§4.7).
+  const methods = config.withdrawMethods;
   const selectId = useId();
-  const [method, setMethod] = useState<MobileMethod>(methods.find((m) => m.name === profile.withdrawMethod)?.key ?? methods[0].key);
+  const [method, setMethod] = useState<MobileMethod>(methods.find((m) => m.name === profile.withdrawMethod)?.key ?? methods[0]?.key ?? '');
   const [number, setNumber] = useState(profile.withdrawNumber ?? '');
   const [pin, setPin] = useState('');
   const [errors, setErrors] = useState<{ number?: string; pin?: string }>({});

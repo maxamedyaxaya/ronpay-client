@@ -7,10 +7,6 @@ import type { TierKey } from '@/lib/theme';
  */
 
 export type Settings = {
-  /** `package_link_reward_percent` (CLAUDE.md §4.5.2). */
-  packageLinkRewardPercent: number;
-  /** `package_link_slots`. */
-  packageLinkSlots: number;
   /**
    * `house_purchase_code`: the admin's code that is always accepted at checkout, for a buyer who
    * has no member code with free slots (e.g. the first buyers of a tier). Pays no link reward.
@@ -39,9 +35,11 @@ export type Poster = {
   link?: string;
 };
 
-export type CatalogItem = { tier: TierKey; price: bigint };
+/** rewardPercent and slots: what a package link of this tier gets when bought now (§4.5.2). */
+export type CatalogItem = { tier: TierKey; price: bigint; rewardPercent: number; slots: number };
 
-export type MobileMethod = 'zaad' | 'evc' | 'edahab' | 'sahal';
+/** Key of a payment method; the admin manages the list (§4.3, §4.7). */
+export type MobileMethod = string;
 export type DepositAccounts = {
   mobile: { key: MobileMethod; name: string; merchant: string; merchantName: string }[];
   banks: { key: string; name: string; short: string; accountName: string; accountNumber: string; branch: string }[];
@@ -55,6 +53,14 @@ export type Config = {
   catalog: CatalogItem[];
   depositAccounts: DepositAccounts;
   withdraw: WithdrawSettings;
+  /** Where members can be paid, set by the admin (§4.7). */
+  withdrawMethods: { key: string; name: string }[];
+  deposit: { minimum: bigint };
+  /** The small time notes under the Deposit and Withdraw forms (admin-editable). */
+  notes: { deposit: string; withdraw: string };
+  /** Admin switches: hide these parts while they are off. */
+  features: { daily: boolean; leaderboard: boolean };
+  leaderboardPeriods: LeaderPeriod[];
   /** True while no email service is connected: codes are shown in test-mode boxes instead. */
   testMode?: boolean;
 };
@@ -90,6 +96,9 @@ export type OwnedPackage = {
   price: bigint;
   boughtAt: string;
   url: string;
+  /** This link's own slots and reward %, kept from when it was bought (§4.5.2). */
+  slots: number;
+  rewardPercent: number;
   /** One buyer per used slot of the package link. */
   buyers: { name: string; initials: string; at: string }[];
 };
@@ -134,6 +143,12 @@ export type Wallet = {
 };
 
 export type DailyReward = {
+  /** False while the admin has the daily reward switched off. */
+  enabled: boolean;
+  /** Earlier days of this week that can still be claimed (admin rule "claim until week end"). */
+  missedClaimable: number[];
+  /** Mon–Sun amounts of this week. */
+  dayAmounts: bigint[];
   weeklyTotal: bigint;
   dailyAmount: bigint;
   /** 0 = Monday … 6 = Sunday. */
@@ -157,7 +172,8 @@ export type TeamMember = {
 
 export type Team = {
   members: TeamMember[];
-  rank: { rank: number; toTop: number; top: number };
+  /** null while the admin has the leaderboard switched off. */
+  rank: { rank: number; toTop: number; top: number } | null;
 };
 
 export type Home = {

@@ -79,7 +79,10 @@ function ToggleRow({ title, subtitle, value, onChange, divider = true }: { title
 export default function ProfilePage() {
   const router = useRouter();
   const p = useProfile().data;
-  const settings = useConfig().data?.settings;
+  const config = useConfig().data;
+  const settings = config?.settings;
+  // Hidden while the admin has the leaderboard switched off.
+  const leaderboardOn = config?.features.leaderboard ?? true;
   const update = useUpdateProfile();
   const signOut = useAuth((a) => a.signOut);
   const [busy, setBusy] = useState(false);
@@ -116,7 +119,8 @@ export default function ProfilePage() {
       </Group>
 
       <Group title="Preferences">
-        <ToggleRow title="Push notifications" subtitle="Money events always notify" value={p?.pushEnabled ?? true} onChange={(v) => update.mutate({ pushEnabled: v })} />
+        <ToggleRow title="Push notifications" subtitle="Money events always notify" value={p?.pushEnabled ?? true} onChange={(v) => update.mutate({ pushEnabled: v })} divider={leaderboardOn} />
+        {leaderboardOn ? (
         <ToggleRow
           title="Use nickname on leaderboard"
           subtitle="Hide your real name"
@@ -125,6 +129,7 @@ export default function ProfilePage() {
           onChange={(v) => (v && !p?.nickname ? router.push('/profile/details') : update.mutate({ useNickname: v }))}
           divider={false}
         />
+        ) : null}
       </Group>
 
       <Group title="Help">

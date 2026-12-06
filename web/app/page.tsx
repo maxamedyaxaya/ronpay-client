@@ -3,7 +3,7 @@ import Image from 'next/image';
 import { ArrowRight, CalendarCheck, Gift, Link2, ShieldCheck, Smartphone, UserPlus, Wallet } from 'lucide-react';
 
 import { SiteFooter, SiteHeader } from '@/components/site/SiteHeader';
-import { publicConfig } from '@/lib/api/mock/db';
+import { publicConfig, rewardText, slotsText } from '@/lib/api/public';
 import { cn } from '@/lib/cn';
 import { TIER_NAMES } from '@/lib/labels';
 import { formatUsd, percentOf } from '@/lib/money';
@@ -13,21 +13,22 @@ import { TIER_FILL, TIER_TEXT } from '@/lib/theme';
  * Public landing page. Prices and rewards come from the settings (admin-editable), so this page
  * always shows the real numbers. Rules: CLAUDE.md §4.
  */
-export default function LandingPage() {
-  const { catalog, settings } = publicConfig();
+export default async function LandingPage() {
+  const { catalog, settings } = await publicConfig();
   const invite = formatUsd(settings.inviteReward);
-  const percent = settings.packageLinkRewardPercent;
-  const slots = settings.packageLinkSlots;
+  // Each package has its own link reward % and slots (§4.5.2).
+  const percent = rewardText(catalog);
+  const slots = slotsText(catalog);
 
   const steps = [
     { icon: Wallet, title: 'Top up your wallet', body: 'Send money by Zaad, EVC Plus, eDahab, Sahal or bank transfer. Our team confirms it, usually within 30 minutes.' },
-    { icon: Gift, title: 'Buy a package', body: `Pay from your wallet with a member’s code. Every package gives you your own link with ${slots} slots.` },
-    { icon: UserPlus, title: 'Share and earn', body: `Earn ${invite} for every friend who joins and buys, ${percent}% of the price for every sale on your package link, and a small reward every day.` },
+    { icon: Gift, title: 'Buy a package', body: `Pay from your wallet with a member’s code. Every package gives you your own link with ${slots}.` },
+    { icon: UserPlus, title: 'Share and earn', body: `Earn ${invite} for every friend who joins and buys, ${percent} of the price for every sale on your package link, and a small reward every day.` },
   ];
 
   const ways = [
     { icon: UserPlus, tone: 'bg-blue/15 text-blue', title: `${invite} per friend`, body: 'Your personal invite code and link have no limit. You earn once each friend buys their first package.' },
-    { icon: Link2, tone: 'bg-success/15 text-success', title: `${percent}% per package sale`, body: `When someone buys the same package through your package link, you get ${percent}% of its price. ${slots} sales per link.` },
+    { icon: Link2, tone: 'bg-success/15 text-success', title: `${percent} per package sale`, body: `When someone buys the same package through your package link, you get ${percent} of its price, for ${slots} per link.` },
     { icon: CalendarCheck, tone: 'bg-gold/15 text-gold', title: 'Daily reward', body: 'Own at least one package and claim a small reward every day of the week.' },
   ];
 
@@ -48,7 +49,7 @@ export default function LandingPage() {
           <p className="text-[11px] font-bold tracking-[3px] text-ink/70">INVITE · EARN · GROW</p>
           <h1 className="max-w-3xl text-4xl font-extrabold tracking-tight sm:text-6xl">Invite friends. Earn together.</h1>
           <p className="max-w-xl text-base leading-7 text-ink/85 sm:text-lg">
-            Share your invite link and earn {invite} every time a friend joins and buys a package. Plus {percent}% of every sale on your package links.
+            Share your invite link and earn {invite} every time a friend joins and buys a package. Plus {percent} of every sale on your package links.
           </p>
           <div className="flex w-full max-w-sm flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
             <Link href="/sign-up" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-[15px] font-bold text-white hover:brightness-110">
@@ -84,10 +85,10 @@ export default function LandingPage() {
           <h2 id="packages" className="text-2xl font-extrabold tracking-tight sm:text-3xl">
             Packages
           </h2>
-          <p className="mt-2 text-sm text-muted">Own as many as you like. Each one comes with its own link and {slots} slots.</p>
+          <p className="mt-2 text-sm text-muted">Own as many as you like. Each one comes with its own link and {slots}.</p>
           <ul className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
             {catalog.map((p) => {
-              const perSale = percentOf(p.price, percent);
+              const perSale = percentOf(p.price, p.rewardPercent);
               return (
                 <li key={p.tier} className="flex flex-col items-center gap-2 rounded-3xl border border-border bg-surface p-5 text-center">
                   <svg viewBox="0 0 100 100" className={cn('size-12', TIER_FILL[p.tier])} aria-hidden>

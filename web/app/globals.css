@@ -40,3 +40,74 @@
     animation: none;
   }
 }
+
+/* Package cards, like the app's PackageCard: tier light, glow, a shine that sweeps across, and a
+   thin tier line at the bottom. --tier is set per card by the tier-* class. */
+.tier-bronze {
+  --tier: theme(colors.tier.bronze);
+}
+.tier-silver {
+  --tier: theme(colors.tier.silver);
+}
+.tier-gold {
+  --tier: theme(colors.tier.gold);
+}
+.tier-platinum {
+  --tier: theme(colors.tier.platinum);
+}
+.tier-diamond {
+  --tier: theme(colors.tier.diamond);
+}
+.tier-royal {
+  --tier: theme(colors.tier.royal);
+}
+.pkg-light {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--tier) 32%, transparent),
+    color-mix(in srgb, var(--tier) 8%, transparent) 55%,
+    color-mix(in srgb, theme(colors.bg) 40%, transparent)
+  );
+}
+.pkg-edge {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tier) 16%, transparent), transparent 50%);
+}
+.pkg-glow {
+  background: radial-gradient(circle, color-mix(in srgb, var(--tier) 45%, transparent), transparent 70%);
+}
+.pkg-line {
+  background: linear-gradient(90deg, transparent, var(--tier), transparent);
+}
+.pkg-shine::after {
+  content: '';
+  position: absolute;
+  top: -40px;
+  bottom: -40px;
+  left: 0;
+  width: 45%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.09), transparent);
+  transform: translateX(-150%) rotate(18deg);
+  animation: pkg-shine 4.6s ease-in-out infinite;
+}
+@keyframes pkg-shine {
+  0% {
+    transform: translateX(-150%) rotate(18deg);
+  }
+  30%,
+  100% {
+    transform: translateX(330%) rotate(18deg);
+  }
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pkg-shine::after {
+    animation: none;
+    display: none;
+  }
+}

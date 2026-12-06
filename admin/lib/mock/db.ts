@@ -36,7 +36,7 @@ export type MemberRec = {
   sameDevice: number;
 };
 
-export type OwnedRec = { id: string; memberId: string; tier: TierKey; price: bigint; boughtAt: Date; buyers: string[] };
+export type OwnedRec = { id: string; memberId: string; tier: TierKey; price: bigint; boughtAt: Date; buyers: string[]; slots: number; rewardPercent: number };
 export type PurchaseRec = { id: string; ref: string; memberId: string; packageId: string; tier: TierKey; price: bigint; at: Date; linkPackageId: string | null };
 export type LedgerRec = { id: string; memberId: string; type: LedgerType; amount: bigint; at: Date; refId: string | null; note: string };
 export type DepositRec = {
@@ -108,8 +108,7 @@ function seed() {
 
   const settings: Settings = {
     inviteReward: 500n,
-    packageLinkRewardPercent: 90,
-    packageLinkSlots: 5,
+    depositMinimum: usd(1),
     // Placeholder until the owner picks one. Never the same as a member's code.
     housePurchaseCode: 'RPAY23',
     // Commission 5%: placeholder until the client confirms (CLAUDE.md §4.7).
@@ -138,6 +137,8 @@ function seed() {
     name: { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', platinum: 'Platinum', diamond: 'Diamond', royal: 'Royal Diamond' }[tier],
     price: usd(PRICES[tier]),
     visible: true,
+    rewardPercent: 90,
+    slots: 5,
   }));
 
   const methods: PaymentMethod[] = [
@@ -262,12 +263,12 @@ function seed() {
       const when = new Date(depAt.getTime() + (k + 1) * 2 * 3_600_000 + Math.floor(rand() * DAY * (k === 0 ? 2 : 20)));
       if (when.getTime() > now) return;
       const price = usd(PRICES[tier]);
-      const pkg: OwnedRec = { id: nextId('p'), memberId: m.id, tier, price, boughtAt: when, buyers: [] };
+      const pkg: OwnedRec = { id: nextId('p'), memberId: m.id, tier, price, boughtAt: when, buyers: [], slots: 5, rewardPercent: 90 };
       // First package bought through the inviter's package link of the same tier, if it has a free slot.
       const inviter = m.inviterId ? byId.get(m.inviterId) : undefined;
       const link =
         inviter && k === 0
-          ? owned.find((o) => o.memberId === inviter.id && o.tier === tier && o.buyers.length < settings.packageLinkSlots && o.boughtAt < when)
+          ? owned.find((o) => o.memberId === inviter.id && o.tier === tier && o.buyers.length < o.slots && o.boughtAt < when)
           : undefined;
       const purchase: PurchaseRec = { id: nextId('u'), ref: `PUR-${String(purRef++).padStart(4, '0')}`, memberId: m.id, packageId: pkg.id, tier, price, at: when, linkPackageId: link?.id ?? null };
       purchases.push(purchase);
@@ -275,7 +276,7 @@ function seed() {
       add(m.id, 'PACKAGE_PURCHASE', -price, when, purchase.id, `${tier} package`);
       if (link) {
         link.buyers.push(m.id);
-        add(link.memberId, 'PACKAGE_LINK_REWARD', percentOf(price, settings.packageLinkRewardPercent), when, purchase.id, `${m.name} bought through your link`);
+        add(link.memberId, 'PACKAGE_LINK_REWARD', percentOf(price, link.rewardPercent), when, purchase.id, `${m.name} bought through your link`);
       } else if (inviter && k === 0 && !inviter.flagged) {
         add(inviter.id, 'REFERRAL_REWARD', settings.inviteReward, when, purchase.id, `${m.name} bought a first package`);
       }
@@ -385,7 +386,10 @@ function seed() {
     { id: nextId('a'), admin: 'Owner', action: 'Changed setting', target: 'Withdrawal commission', before: '0%', after: '5%', reason: 'Client request', at: new Date(now - 5 * DAY).toISOString() },
   ];
 
-  return { settings, tiers, methods, members, owned, purchases, ledger, deposits, withdrawals, posters, sent, audit, nextId };
+  // Where members can be paid (§4.7); the admin manages this list.
+  const withdrawMethods = methods.filter((m) => m.kind === 'mobile').map((m, i) => ({ id: `wm-${i}`, name: m.name, enabled: true }));
+
+  return { settings, tiers, methods, withdrawMethods, members, owned, purchases, ledger, deposits, withdrawals, posters, sent, audit, nextId };
 }
 
 export type Db = ReturnType<typeof seed>;

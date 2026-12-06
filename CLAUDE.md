@@ -108,16 +108,17 @@ Always run `npm run typecheck` and the tests before saying a task is done. For E
 - The app shows the account details for the method the member picks: merchant number, or bank, account name, account number and branch.
 - The member submits the amount, the **transaction reference**, and who paid: for mobile money their **phone number**; for a bank transfer their **name on the account and account number** (both required). There is **no receipt upload**.
 - Every deposit and withdrawal has a **receipt screen** (status, amounts, method, references, date), opened from the history and shown right after sending.
-- Status: `PENDING` → `APPROVED` or `REJECTED` (with a reason). **Only an admin approves.** Approving credits the wallet.
+- Status: `PENDING` → `APPROVED` or `REJECTED` (with a reason). **Only an admin approves.** Approving credits the wallet. The admin can **approve all** or **reject all** waiting deposits at once (one reason for all; all or none).
+- **Minimum deposit** (admin setting `deposit_minimum`, starting $1.00, Dec 2026): smaller deposits are refused with `BELOW_MINIMUM`.
 - `(method, reference)` is unique, so the same payment can never be credited twice.
-- The time note shown to members ("Deposits are confirmed in less than 30 minutes…") is an **admin-editable setting**.
+- The time note shown to members ("Deposits are confirmed in less than 30 minutes…") is an **admin-editable setting**; the apps and website always show the admin’s current text.
 
 ### 4.4 Packages
-- Tiers: Bronze $1, Silver $5, Gold $10, Platinum $25, Diamond $50, Royal Diamond $100. Price, names and visibility are admin-editable.
+- Tiers: Bronze $1, Silver $5, Gold $10, Platinum $25, Diamond $50, Royal Diamond $100. Price, names, visibility, link reward % and slots are admin-editable per tier. A hidden tier disappears from the apps and the website (landing page included) and can’t be bought.
 - Packages are paid **only from the wallet balance**. There is no card payment and no Stripe.
 - If the balance is too low, the API returns `INSUFFICIENT_BALANCE` with the missing amount, and the app shows **"Make a deposit"**.
 - A member can own several packages, but can buy a tier **again only when every package they own of that tier is full** (all slots used; owner's request, Dec 2026). Until then the apps show the package as **Active** with the Buy button off, and the API refuses with `PACKAGE_NOT_FULL` (`{ used, slots }`).
-- Every package a member buys comes with its own **package link** with **5 slots** (see §4.5.2).
+- Every package a member buys comes with its own **package link** with that tier's slots (see §4.5.2).
 - At checkout the member **must** type **another member's code** (their 6-character invite code; required since Dec 2026, client request); it works like buying through that member's package link (§4.5.2). The app shows whose code it is before paying. A purchase without a code is refused (`CODE_REQUIRED`).
 - **RoomPay code** (admin setting `house_purchase_code`, placeholder `RPAY23`): always accepted at checkout, for buyers who have no member code with free slots (e.g. the first buyers of a tier). It pays no package-link reward and uses no slot; the §4.5.1 invite reward still applies as usual. It can never equal a member's invite code.
 - **Getting a code** (client, Dec 2026): a buyer without a code (e.g. the very first one) contacts the admin (WhatsApp support), who gives them a code: another member's invite code or the RoomPay code. The RoomPay code is **never shown in the apps** and the public `/config` doesn't send it.
@@ -133,11 +134,12 @@ There are **two kinds of links**. The personal invite also has a **code** that c
 - Because packages are paid only from the wallet, the reward is paid when the invited member **buys their first package**. It is paid **once per invited member**; later purchases pay nothing more.
 - The reward is created in the same database transaction as that first package purchase (transaction type `REFERRAL_REWARD`).
 
-#### 4.5.2 Package link (% of the price, 5 slots)
-- Each package a member buys has its **own package link**. Buying the same tier again (allowed once the old link is full, §4.4) gives a new package with a new link and 5 new slots.
-- When someone opens a package link and buys **the same package tier** through it, the link owner earns a **percentage of that package's price** (admin-editable setting `package_link_reward_percent`, starting value **90%** from the client's design, e.g. Bronze $1 → $0.90), credited as `PACKAGE_LINK_REWARD`. The amount is rounded **down** to whole $0.0001 units.
+#### 4.5.2 Package link (% of the price, slots per tier)
+- Each package a member buys has its **own package link**. Buying the same tier again (allowed once the old link is full, §4.4) gives a new package with a new link and new slots.
+- When someone opens a package link and buys **the same package tier** through it, the link owner earns a **percentage of that package's price** (set **per package tier** by the admin, owner's request Dec 2026; starting value **90%** from the client's design, e.g. Bronze $1 → $0.90), credited as `PACKAGE_LINK_REWARD`. The amount is rounded **down** to whole $0.0001 units.
 - On the Team page, a **full** package link is hidden once the member owns a newer package of the same tier (client request, Dec 2026). It still exists and its history stays in the wallet.
-- Each package link has **5 slots** (admin-editable setting `package_link_slots`). Each purchase through the link uses one slot. When all slots are used, **the link stops working**.
+- Each package link has the **slots of its tier** (set per tier by the admin, 1–50, starting **5**). Each purchase through the link uses one slot. When all slots are used, **the link stops working**.
+- A tier's reward % and slots apply to **new purchases only**: each package keeps the % and slots it was bought with (`packages.rewardBp`, `packages.slots`), so a member's existing link never changes.
 - **New and existing members** can use a package link. For an existing member it does **not** change their inviter.
 - A new member who signs up through a package link gets the link owner as their inviter. If their first package is bought through that package link, the owner gets **only the package-link reward**, not the $0.05 as well (§4.5.1 pays nothing for that member).
 - A member can never use their own package link (same account or device).
@@ -150,21 +152,22 @@ There are **two kinds of links**. The personal invite also has a **code** that c
 - The admin saves the days for **this week** (applies at once) or **next week**. A week's amounts carry on to the following weeks until new ones are set (`weekly_rewards.dayAmounts`; old rows without days pay total ÷ 7).
 - A claim pays **that day's** amount, also a missed day claimed later under `CLAIM_UNTIL_WEEK_END`.
 - Only members with at least one active package can claim. One claim per member per calendar day (unique key).
-- Missed-day rule (admin setting): `LOSE` (the day is gone) or `CLAIM_UNTIL_WEEK_END`.
+- Missed-day rule (admin setting): `LOSE` (the day is gone) or `CLAIM_UNTIL_WEEK_END` (the apps show missed days of this week that can still be claimed; the member taps one to claim it).
+- The admin can **switch the daily reward off**: the apps hide it and claims are refused.
 - A new 7-day cycle starts automatically each week.
 
 ### 4.7 Withdrawals (money out)
-- Paid to mobile money (Zaad, EVC Plus, eDahab, Sahal), to the member's chosen number.
+- Paid to the member's chosen number on one of the **withdraw methods** the admin manages (add, rename, turn off, reorder; starts with Zaad, EVC Plus, eDahab, Sahal; client request Dec 2026). A method that is turned off can't be chosen, and withdrawals to it are refused (`METHOD_OFF`) until the member picks another one.
 - Admin settings: **minimum amount**, **daily limit per member**, **new-account hold (days)**, **commission %** (`withdraw_fee_percent`).
 - **Commission** (client request, Nov 2026): a percentage of the withdrawal amount, admin-editable, **starting value 5%** (placeholder until the client confirms; up to 2 decimals). It is rounded **down** to whole **cents** (Dec 2026, so every number the member sees has 2 decimals). The member sees *Amount · Commission · You receive* before confirming, and on the receipt. The minimum and daily limit count the **full** amount; the member receives amount − commission.
 - On request, the **full** amount is **locked** until it is paid or rejected. A rejection gives back the full amount, commission included.
-- Status: `PENDING` → `APPROVED` → `PAID` (with a payout reference), or `REJECTED` (with a reason, which unlocks the amount). Admins can approve several requests at once.
+- Status: `PENDING` → `APPROVED` → `PAID` (with a payout reference), or `REJECTED` (with a reason, which unlocks the amount). Admins can approve several requests at once, and reject several at once with one reason (each gets the full amount back).
 - The time note ("Withdrawals are reviewed and sent within 24 hours…") is admin-editable.
 - Withdrawals require the member's transaction PIN and a **confirmed email** (§4.1).
 
 ### 4.8 Leaderboard
 - Ranks members by **how many people joined from their link**, and shows the money earned from invites.
-- Periods: **today**, this week, this month, all time (client request, Dec 2026). The admin chooses which periods show, the list size and whether flagged accounts are hidden.
+- Periods: **today**, this week, this month, all time (client request, Dec 2026). The admin chooses which periods show, the list size and whether flagged accounts are hidden, and can **switch the leaderboard off** (the apps hide it and the rank).
 - Members can show a nickname instead of their real name.
 - No prizes or bonuses.
 

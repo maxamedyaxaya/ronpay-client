@@ -18,7 +18,9 @@ import type {
   MemberRow,
   MemberStatus,
   PackageTier,
+  PackageChange,
   PaymentMethod,
+  WithdrawMethod,
   Poster,
   PurchaseRow,
   RewardRow,
@@ -73,7 +75,7 @@ function row(m: MemberRec): MemberRow {
     inviteCode: m.inviteCode,
     topTier: topTier(m.id),
     slotsUsed: pk.reduce((s, p) => s + p.buyers.length, 0),
-    slotsTotal: pk.length * db.settings.packageLinkSlots,
+    slotsTotal: pk.reduce((n, p) => n + p.slots, 0),
     balance: balanceOf(m.id),
     joinedAt: iso(m.joinedAt),
     status: m.status,
@@ -236,7 +238,7 @@ export async function getMember(id: string): Promise<MemberDetail> {
     withdrawMethod: m.withdrawMethod,
     packages: ownedBy(id)
       .sort((a, b) => b.boughtAt.getTime() - a.boughtAt.getTime())
-      .map((p) => ({ id: p.id, tier: p.tier, price: p.price, boughtAt: iso(p.boughtAt), used: p.buyers.length, total: db.settings.packageLinkSlots })),
+      .map((p) => ({ id: p.id, tier: p.tier, price: p.price, boughtAt: iso(p.boughtAt), used: p.buyers.length, total: p.slots })),
     team,
     ledger,
     security: { devices: m.devices, lastLogin: iso(m.lastLogin), sameDeviceAccounts: m.sameDevice, holdEnds: iso(holdEnds) },
@@ -304,7 +306,7 @@ export async function getTree(): Promise<{ roots: TreeNode[]; alerts: FraudAlert
       code: m.inviteCode,
       topTier: topTier(m.id),
       paid: db.members.filter((x) => x.inviterId === m.id && ownedBy(x.id).length > 0).length,
-      slots: pk.length * db.settings.packageLinkSlots,
+      slots: pk.reduce((n, p) => n + p.slots, 0),
       joinedAt: iso(m.joinedAt),
       flagged: m.flagged,
       status: m.status,
@@ -348,19 +350,20 @@ export async function listPackages(): Promise<PackageTier[]> {
   return db.tiers.map((t) => ({ ...t, owners: new Set(db.owned.filter((o) => o.tier === t.tier).map((o) => o.memberId)).size }));
 }
 
-/** Changes apply to new purchases only; existing packages keep what was paid. */
-export async function updatePackage(tier: TierKey, change: { name: string; priceText: string; visible: boolean }) {
+/** Changes apply to new purchases only; existing packages keep the price, % and slots they were bought with. */
+export async function updatePackage(tier: TierKey, change: PackageChange) {
   await delay();
   const t = db.tiers.find((x) => x.tier === tier);
   if (!t) throw new ApiError('NOT_FOUND', 'Package not found');
   const price = parseUsd(change.priceText);
   if (!price) throw new ApiError('VALIDATION', 'Enter a price, for example 10.00');
   if (change.name.trim().length < 2) throw new ApiError('VALIDATION', 'Enter a name.');
-  const before = `${t.name} · ${formatUsd(t.price)} · ${t.visible ? 'shown' : 'hidden'}`;
-  t.name = change.name.trim();
-  t.price = price;
-  t.visible = change.visible;
-  audit('Changed package', TIER_NAMES[tier], before, `${t.name} · ${formatUsd(t.price)} · ${t.visible ? 'shown' : 'hidden'}`);
+  if (!(change.rewardPercent >= 0 && change.rewardPercent <= 100)) throw new ApiError('VALIDATION', 'The link reward must be 0–100%, with at most 2 decimals.');
+  if (!Number.isInteger(change.slots) || change.slots < 1 || change.slots > 50) throw new ApiError('VALIDATION', 'Slots must be a whole number from 1 to 50.');
+  const show = (x: typeof t) => `${x.name} · ${formatUsd(x.price)} · ${x.rewardPercent}% · ${x.slots} slots · ${x.visible ? 'shown' : 'hidden'}`;
+  const before = show(t);
+  Object.assign(t, { name: change.name.trim(), price, visible: change.visible, rewardPercent: change.rewardPercent, slots: change.slots });
+  audit('Changed package', TIER_NAMES[tier], before, show(t));
 }
 
 export async function listPurchases(q: string): Promise<PurchaseRow[]> {
@@ -376,7 +379,7 @@ export async function listPurchases(q: string): Promise<PurchaseRow[]> {
         tier: p.tier,
         price: p.price,
         at: iso(p.at),
-        linkOwner: link ? { ...mini(link.memberId), reward: percentOf(p.price, db.settings.packageLinkRewardPercent) } : null,
+        linkOwner: link ? { ...mini(link.memberId), reward: percentOf(p.price, link.rewardPercent) } : null,
       };
     })
     .filter((p) => !needle || p.ref.toLowerCase().includes(needle) || p.member.name.toLowerCase().includes(needle))
@@ -459,6 +462,14 @@ export async function decideDeposit(id: string, decision: 'approve' | 'reject', 
   }
   d.decidedAt = now;
   audit(decision === 'approve' ? 'Approved deposit' : 'Rejected deposit', `${d.ref} · ${member(d.memberId).name} · ${formatUsd(d.amount)}`, 'PENDING', d.status, d.reason);
+}
+
+/** Approve or reject several at once (one reason for all). All or none: each must still be PENDING. */
+export async function decideDeposits(ids: string[], decision: 'approve' | 'reject', reason = '') {
+  const list = ids.map((id) => db.deposits.find((d) => d.id === id));
+  if (list.some((d) => !d || d.status !== 'PENDING')) throw new ApiError('ALREADY_DECIDED', 'One of these was already decided. Refresh and try again.');
+  if (decision === 'reject' && reason.trim().length < 5) throw new ApiError('VALIDATION', 'Write a reason (at least 5 characters). The member will see it.');
+  for (const d of list) await decideDeposit(d!.id, decision, reason);
 }
 
 export async function listMethods(): Promise<PaymentMethod[]> {
@@ -552,6 +563,48 @@ export async function rejectWithdrawal(id: string, reason: string) {
   audit('Rejected withdrawal', `${member(w.memberId).name} · ${formatUsd(w.amount)}`, before, 'REJECTED', w.reason);
 }
 
+/** Reject several at once with one reason; each gets its full amount back. All or none. */
+export async function rejectWithdrawals(ids: string[], reason: string) {
+  const list = ids.map((id) => db.withdrawals.find((w) => w.id === id));
+  if (list.some((w) => !w || (w.status !== 'PENDING' && w.status !== 'APPROVED'))) throw new ApiError('ALREADY_DECIDED', 'One of these was already finished. Refresh and try again.');
+  if (reason.trim().length < 5) throw new ApiError('VALIDATION', 'Write a reason (at least 5 characters). The member will see it.');
+  for (const w of list) await rejectWithdrawal(w!.id, reason);
+}
+
+// ---------------------------------------------------------------- Withdraw methods (§4.7)
+
+export async function listWithdrawMethods(): Promise<WithdrawMethod[]> {
+  await delay();
+  return db.withdrawMethods.map((m) => ({ ...m }));
+}
+
+export async function saveWithdrawMethod(m: { id?: string; name: string; enabled: boolean }) {
+  await delay();
+  const name = m.name.trim().replace(/\s+/g, ' ');
+  if (name.length < 2) throw new ApiError('VALIDATION', 'Enter the name.');
+  if (db.withdrawMethods.some((x) => x.id !== m.id && x.name.toLowerCase() === name.toLowerCase())) throw new ApiError('VALIDATION', 'A method with this name already exists.');
+  const existing = db.withdrawMethods.find((x) => x.id === m.id);
+  if (existing) {
+    const before = `${existing.name} · ${existing.enabled ? 'on' : 'off'}`;
+    db.members.forEach((x) => x.withdrawMethod === existing.name && (x.withdrawMethod = name));
+    Object.assign(existing, { name, enabled: m.enabled });
+    audit('Changed withdraw method', name, before, `${name} · ${m.enabled ? 'on' : 'off'}`);
+  } else {
+    db.withdrawMethods.push({ id: db.nextId('wm'), name, enabled: m.enabled });
+    audit('Added withdraw method', name, null, `${name} · ${m.enabled ? 'on' : 'off'}`);
+  }
+}
+
+export async function moveWithdrawMethod(id: string, dir: -1 | 1) {
+  await delay();
+  const list = db.withdrawMethods;
+  const i = list.findIndex((x) => x.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  audit('Moved withdraw method', list[j].name, String(i + 1), String(j + 1));
+}
+
 // ---------------------------------------------------------------- Settings
 
 export async function getSettings(): Promise<Settings> {
@@ -573,10 +626,7 @@ export async function saveSettings(change: SettingsChange, label: string) {
       throw new ApiError('VALIDATION', 'Commission must be between 0 and 50%, with at most 2 decimals.');
     if (!Number.isInteger(w.holdDays) || w.holdDays < 0 || w.holdDays > 90) throw new ApiError('VALIDATION', 'Hold must be 0–90 days.');
   }
-  if (change.packageLinkRewardPercent !== undefined && (change.packageLinkRewardPercent < 0 || change.packageLinkRewardPercent > 100))
-    throw new ApiError('VALIDATION', 'The package link reward must be 0–100%.');
-  if (change.packageLinkSlots !== undefined && (!Number.isInteger(change.packageLinkSlots) || change.packageLinkSlots < 1 || change.packageLinkSlots > 50))
-    throw new ApiError('VALIDATION', 'Slots must be a whole number from 1 to 50.');
+  if (change.depositMinimum !== undefined && change.depositMinimum < 100n) throw new ApiError('VALIDATION', 'The minimum deposit must be at least $0.01.');
   if (change.housePurchaseCode !== undefined) {
     if (!/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/.test(change.housePurchaseCode))
       throw new ApiError('VALIDATION', 'The RoomPay code has 6 letters and numbers, without 0, O, 1, I or L.');

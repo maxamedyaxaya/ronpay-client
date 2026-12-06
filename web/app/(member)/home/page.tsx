@@ -6,14 +6,15 @@ import Image from 'next/image';
 import { Check, DollarSign, Gift, Hexagon, Plus, ReceiptText, UserCheck, UserPlus } from 'lucide-react';
 
 import { EmailBanner } from '@/components/EmailBanner';
+import { PackageSlider } from '@/components/PackageCards';
 import { InviteActions } from '@/components/Share';
 import { TxRow } from '@/components/TxRow';
-import { Button, ButtonLink, Card, CopyRow, HexBadge, Notice, QueryView, SectionTitle, SlotBar, StatBox } from '@/components/ui';
+import { Button, ButtonLink, Card, CopyRow, HexBadge, Notice, QueryView, SectionTitle, StatBox } from '@/components/ui';
 import { isApiError, type Config, type Home, type Poster } from '@/lib/api';
 import { both, useClaimDaily, useConfig, useHome, useIdempotencyKey, useMyInviteCode } from '@/lib/api/hooks';
 import { cn } from '@/lib/cn';
-import { DAYS_SHORT, TIER_NAMES } from '@/lib/labels';
-import { formatUsd, percentOf } from '@/lib/money';
+import { DAYS_SHORT } from '@/lib/labels';
+import { formatUsd } from '@/lib/money';
 
 // Same content as the app's Home (docs/RoonPay-UI-Design-v1.1.pdf, page 9).
 export default function HomePage() {
@@ -58,34 +59,12 @@ function HomeBody({ d, config }: { d: Home; config: Config }) {
         <StatBox label="Total invited" value={d.stats.invited} icon={UserPlus} tone="gold" />
       </div>
 
-      <DailyReward d={d} />
+      {/* Hidden while the admin has the daily reward switched off. */}
+      {d.daily.enabled ? <DailyReward d={d} /> : null}
 
       <SectionTitle title="My packages" note={`${d.packages.length} active`} href="/packages" />
-      <div className="grid gap-3 sm:grid-cols-2">
-        {d.packages.map((p) => {
-          const perSale = percentOf(p.price, settings.packageLinkRewardPercent);
-          return (
-            <Link key={p.id} href={`/team/${p.id}`} className="flex flex-col gap-4 rounded-3xl border border-border bg-surface p-4 hover:border-muted/50">
-              <div className="flex items-center gap-3">
-                <HexBadge tier={p.tier} size={40} />
-                <div className="flex-1">
-                  <p className="font-bold">{TIER_NAMES[p.tier]}</p>
-                  <p className="text-xs text-muted">Per referral {formatUsd(perSale)}</p>
-                </div>
-                <p className="text-xl font-extrabold">{formatUsd(p.price, { whole: true })}</p>
-              </div>
-              <SlotBar used={p.buyers.length} total={settings.packageLinkSlots} tier={p.tier} />
-            </Link>
-          );
-        })}
-        <Link href="/packages" className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-3xl border border-dashed border-border bg-surface/50 p-4 hover:border-muted/50">
-          <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-primary/20 text-blue">
-            <Plus className="size-5" aria-hidden />
-          </span>
-          <span className="font-bold">Buy another package</span>
-          <span className="text-xs text-muted">Own several packages at once.</span>
-        </Link>
-      </div>
+      {/* Swipe between packages, like the app's Home. */}
+      <PackageSlider packages={d.packages} />
 
       <Card className="flex flex-col gap-3 p-4">
         <div className="flex items-center justify-between">
@@ -206,16 +185,40 @@ function DailyReward({ d }: { d: Home }) {
         {DAYS_SHORT.map((day, i) => {
           const done = r.claimedDays.includes(i);
           const today = i === r.todayIndex && !r.claimedToday;
-          return (
-            <li key={day} className="flex flex-col items-center gap-1.5" aria-label={`${day}: ${done ? 'claimed' : today ? 'ready to claim' : i < r.todayIndex ? 'not claimed' : 'coming'}`}>
-              <HexBadge variant={done ? 'filled' : today ? 'outline' : 'empty'} size={34} className={done || today ? 'fill-gold stroke-gold' : undefined}>
+          // A missed day that can still be claimed (admin rule, §4.6): click it.
+          const missed = r.missedClaimable.includes(i);
+          const badge = (
+            <>
+              <HexBadge variant={done ? 'filled' : today || missed ? 'outline' : 'empty'} size={34} className={done || today || missed ? 'fill-gold stroke-gold' : undefined}>
                 {done ? <Check className="size-4 text-bg" strokeWidth={3.2} aria-hidden /> : null}
               </HexBadge>
-              <span className={cn('text-xs', done || today ? 'font-semibold text-gold' : 'text-muted')}>{day}</span>
+              <span className={cn('text-xs', done || today || missed ? 'font-semibold text-gold' : 'text-muted')}>{day}</span>
+            </>
+          );
+          return (
+            <li key={day} className="flex flex-col items-center gap-1.5" aria-label={missed ? undefined : `${day}: ${done ? 'claimed' : today ? 'ready to claim' : i < r.todayIndex ? 'not claimed' : 'coming'}`}>
+              {missed ? (
+                <button
+                  type="button"
+                  disabled={claim.isPending}
+                  onClick={() => claim.mutate({ key: key.get(), day: i }, { onSuccess: key.renew })}
+                  aria-label={`${day}: missed, claim ${formatUsd(r.dayAmounts[i] ?? 0n)}`}
+                  className="flex flex-col items-center gap-1.5 rounded-xl hover:opacity-80"
+                >
+                  {badge}
+                </button>
+              ) : (
+                badge
+              )}
             </li>
           );
         })}
       </ol>
+      {r.missedClaimable.length > 0 ? (
+        <p className="text-center text-xs text-gold">
+          {r.missedClaimable.length === 1 ? 'You missed 1 day this week. Click it to claim it.' : `You missed ${r.missedClaimable.length} days this week. Click a day to claim it.`}
+        </p>
+      ) : null}
       <Button
         variant="gold"
         full

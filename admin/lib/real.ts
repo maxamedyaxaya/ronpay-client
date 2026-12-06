@@ -68,11 +68,16 @@ export const listDeposits: Fn['listDeposits'] = (status) => call(`/deposits?stat
 export const decideDeposit = async (id: string, decision: 'approve' | 'reject', reason = '') => void (await post(`/deposits/${q(id)}/decide`, { decision, reason }));
 export const listMethods = () => call<R<'listMethods'>>('/methods');
 export const saveMethod = async (m: PaymentMethod) => void (await call('/methods', 'PUT', m));
+export const decideDeposits = async (ids: string[], decision: 'approve' | 'reject', reason = '') => void (await post('/deposits/decide-many', { ids, decision, reason }));
 
 export const listWithdrawals: Fn['listWithdrawals'] = (status) => call(`/withdrawals?status=${status}`);
 export const approveWithdrawals = async (ids: string[]) => void (await post('/withdrawals/approve', { ids }));
 export const payWithdrawal = async (id: string, payoutRef: string) => void (await post(`/withdrawals/${q(id)}/pay`, { payoutRef }));
 export const rejectWithdrawal = async (id: string, reason: string) => void (await post(`/withdrawals/${q(id)}/reject`, { reason }));
+export const rejectWithdrawals = async (ids: string[], reason: string) => void (await post('/withdrawals/reject-many', { ids, reason }));
+export const listWithdrawMethods = () => call<R<'listWithdrawMethods'>>('/withdraw-methods');
+export const saveWithdrawMethod: Fn['saveWithdrawMethod'] = async (m) => void (await call('/withdraw-methods', 'PUT', m));
+export const moveWithdrawMethod = async (id: string, dir: -1 | 1) => void (await post(`/withdraw-methods/${q(id)}/move`, { dir }));
 
 export const getSettings = () => call<R<'getSettings'>>('/settings');
 export const saveSettings: Fn['saveSettings'] = async (change, label) => void (await call('/settings', 'PATCH', { change, label }));

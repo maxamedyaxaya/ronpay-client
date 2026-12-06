@@ -7,9 +7,9 @@ import { Gift, Link2, UserPlus } from 'lucide-react';
 import { LinkPage } from '@/components/site/LinkPage';
 import { Avatar, ButtonLink, Loading, Notice } from '@/components/ui';
 import { authApi } from '@/lib/api';
+import { useConfig } from '@/lib/api/hooks';
 import { useAuth } from '@/lib/auth';
 import { cleanInviteCode } from '@/lib/invite';
-import { publicConfig } from '@/lib/api/mock/db';
 import { formatUsd } from '@/lib/money';
 
 /**
@@ -22,7 +22,9 @@ export default function InvitePage() {
   const code = cleanInviteCode(decodeURIComponent(raw ?? ''));
   const status = useAuth((a) => a.status);
   const inviter = useQuery({ queryKey: ['inviter', code], queryFn: () => authApi.getInviter(code), retry: false });
-  const { settings } = publicConfig();
+  const config = useConfig().data;
+  const catalog = config?.catalog ?? [];
+  const top = Math.max(0, ...catalog.map((c) => c.rewardPercent));
 
   return (
     <LinkPage>
@@ -44,11 +46,11 @@ export default function InvitePage() {
             </li>
             <li className="flex gap-3">
               <Gift className="mt-0.5 size-[18px] shrink-0 text-success" aria-hidden />
-              <span>Earn {formatUsd(settings.inviteReward)} for every friend who joins and buys a package.</span>
+              <span>Earn {config ? formatUsd(config.settings.inviteReward) : 'a reward'} for every friend who joins and buys a package.</span>
             </li>
             <li className="flex gap-3">
               <Link2 className="mt-0.5 size-[18px] shrink-0 text-gold" aria-hidden />
-              <span>Each package you buy gives you a link that earns {settings.packageLinkRewardPercent}% per sale.</span>
+              <span>Each package you buy gives you a link that earns {top ? `up to ${top}%` : 'a share'} of the price per sale.</span>
             </li>
           </ul>
         </>

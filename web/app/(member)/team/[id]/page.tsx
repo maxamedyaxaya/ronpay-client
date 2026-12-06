@@ -4,8 +4,8 @@ import { useParams } from 'next/navigation';
 
 import { QrBox, ShareButton } from '@/components/Share';
 import { ButtonLink, Card, CopyRow, HexBadge, Notice, PageTitle, QueryView, SlotBar } from '@/components/ui';
-import type { Config, OwnedPackage } from '@/lib/api';
-import { both, useConfig, usePackage } from '@/lib/api/hooks';
+import type { OwnedPackage } from '@/lib/api';
+import { usePackage } from '@/lib/api/hooks';
 import { cn } from '@/lib/cn';
 import { shortDate } from '@/lib/dates';
 import { TIER_NAMES } from '@/lib/labels';
@@ -15,12 +15,12 @@ import { formatUsd, percentOf } from '@/lib/money';
 export default function PackageDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const pkg = usePackage(id);
-  const config = useConfig();
-  return <QueryView query={both(pkg, config)}>{([p, c]) => <Body p={p} config={c} />}</QueryView>;
+  return <QueryView query={pkg}>{(p) => <Body p={p} />}</QueryView>;
 }
 
-function Body({ p, config }: { p: OwnedPackage; config: Config }) {
-  const { packageLinkRewardPercent: percent, packageLinkSlots: total } = config.settings;
+function Body({ p }: { p: OwnedPackage }) {
+  // This link keeps the % and slots it was bought with (§4.5.2).
+  const { rewardPercent: percent, slots: total } = p;
   const tier = TIER_NAMES[p.tier];
   const used = Math.min(p.buyers.length, total);
   const full = used >= total;

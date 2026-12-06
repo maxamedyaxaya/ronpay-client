@@ -33,16 +33,16 @@ export default function SettingsPage() {
             <Card className="flex flex-col gap-2 p-5 text-sm">
               <h2 className="text-[15px] font-bold">Elsewhere</h2>
               <p className="text-muted">
-                Withdrawal minimum, daily limit, hold and commission: <Link className="font-semibold text-blue hover:underline" href="/withdrawals">Withdrawals</Link>
+                Withdraw methods, minimum, daily limit, hold and commission: <Link className="font-semibold text-blue hover:underline" href="/withdrawals">Withdrawals</Link>
               </p>
               <p className="text-muted">
-                Deposit methods and member messages: <Link className="font-semibold text-blue hover:underline" href="/deposits">Deposits</Link>
+                Deposit methods, minimum deposit and member messages: <Link className="font-semibold text-blue hover:underline" href="/deposits">Deposits</Link>
               </p>
               <p className="text-muted">
                 Daily reward and leaderboard: <Link className="font-semibold text-blue hover:underline" href="/rewards">Daily rewards & leaderboard</Link>
               </p>
               <p className="text-muted">
-                Package prices and names: <Link className="font-semibold text-blue hover:underline" href="/packages">Packages</Link>
+                Package prices, names, link reward % and slots: <Link className="font-semibold text-blue hover:underline" href="/packages">Packages</Link>
               </p>
             </Card>
           </div>
@@ -70,21 +70,22 @@ const Err = ({ e }: { e?: string }) =>
     </p>
   ) : null;
 
-/** Invite reward (§4.5.1) and package link reward % and slots (§4.5.2). */
+/** Invite reward (§4.5.1) and the RoomPay code (§4.4). Link reward % and slots are set per package. */
 function Rewards({ s }: { s: Settings }) {
   const [invite, setInvite] = useState(formatUsd(s.inviteReward).slice(1));
-  const [percent, setPercent] = useState(String(s.packageLinkRewardPercent));
-  const [slots, setSlots] = useState(String(s.packageLinkSlots));
   const [house, setHouse] = useState(s.housePurchaseCode);
   const save = useSave('Invite rewards');
   return (
     <Card className="flex flex-col gap-4 p-5">
       <h2 className="text-[15px] font-bold">Invite rewards</h2>
       <TextInput label="Personal invite reward" prefix="$" inputMode="decimal" value={invite} onChange={(e) => setInvite(e.target.value)} hint="Paid once, when the invited friend buys their first package" />
-      <div className="grid grid-cols-2 gap-3">
-        <TextInput label="Package link reward" suffix="%" inputMode="decimal" value={percent} onChange={(e) => setPercent(e.target.value)} hint="Of the package price, rounded down" />
-        <TextInput label="Slots per package link" inputMode="numeric" value={slots} onChange={(e) => setSlots(e.target.value)} hint="Purchases before the link stops" />
-      </div>
+      <p className="-mt-1 text-xs text-muted">
+        Package link reward % and slots are set for each package in{' '}
+        <Link className="font-semibold text-blue hover:underline" href="/packages">
+          Packages
+        </Link>
+        .
+      </p>
       <TextInput
         label="RoomPay code at checkout"
         className="font-mono"
@@ -98,8 +99,8 @@ function Rewards({ s }: { s: Settings }) {
         loading={save.pending}
         onClick={() => {
           const reward = parseUsd(invite);
-          if (reward === null || !/^\d{1,3}(\.\d{1,2})?$/.test(percent) || !/^\d+$/.test(slots)) return save.setError('Check the numbers: an amount like 0.05, a percent like 90, whole slots.');
-          save.run({ inviteReward: reward, packageLinkRewardPercent: Number(percent), packageLinkSlots: Number(slots), housePurchaseCode: house });
+          if (reward === null) return save.setError('Enter an amount like 0.05.');
+          save.run({ inviteReward: reward, housePurchaseCode: house });
         }}
       >
         Save invite rewards
@@ -148,7 +149,7 @@ function Security({ s }: { s: Settings }) {
     <Card className="flex flex-col gap-4 p-5">
       <h2 className="text-[15px] font-bold">Admin security</h2>
       <TextInput label="Log out after inactivity" suffix="minutes" inputMode="numeric" value={timeout} onChange={(e) => setTimeoutMin(e.target.value.replace(/\D/g, ''))} hint="5–240 minutes" />
-      <p className="text-xs text-muted">Every admin logs in with email, password and a 6-digit code from an authenticator app. Staff roles come later.</p>
+      <p className="text-xs text-muted">Every admin logs in with email and password.</p>
       <Err e={save.error} />
       <Button
         loading={save.pending}

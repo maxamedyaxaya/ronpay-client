@@ -65,7 +65,8 @@ function Line({ label, value, strong, tone }: { label: string; value: string; st
 function Body({ tier, config, balance: liveBalance, link, linkMissing }: { tier: TierKey; config: Config; balance: bigint; link?: PackageLinkInfo; linkMissing: boolean }) {
   const router = useRouter();
   const pkg = config.catalog.find((p) => p.tier === tier) ?? config.catalog[0];
-  const { packageLinkRewardPercent: percent, packageLinkSlots: slots } = config.settings;
+  // The new link gets this tier's current reward % and slots (§4.5.2).
+  const { rewardPercent: percent, slots } = pkg;
   const buy = useBuyPackage();
   const key = useIdempotencyKey();
   const paid = buy.isSuccess;

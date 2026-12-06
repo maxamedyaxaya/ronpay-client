@@ -82,7 +82,10 @@ export type TreeNode = {
 
 export type FraudAlert = { id: string; kind: 'burst' | 'device' | 'self'; title: string; detail: string };
 
-export type PackageTier = { tier: TierKey; name: string; price: bigint; visible: boolean; owners: number };
+export type PackageTier = { tier: TierKey; name: string; price: bigint; visible: boolean; /** Link reward % and slots for NEW purchases of this tier (§4.5.2). */ rewardPercent: number; slots: number; owners: number };
+export type PackageChange = { name: string; priceText: string; visible: boolean; rewardPercent: number; slots: number };
+/** A way members can be paid (§4.7), managed by the admin. */
+export type WithdrawMethod = { id: string; name: string; enabled: boolean };
 
 export type PurchaseRow = {
   id: string;
@@ -152,8 +155,8 @@ export type WithdrawalRow = {
 
 export type Settings = {
   inviteReward: bigint;
-  packageLinkRewardPercent: number;
-  packageLinkSlots: number;
+  /** Smallest deposit a member can send (§4.3). */
+  depositMinimum: bigint;
   /** Always accepted at checkout (a code is required); pays no reward and uses no slot. */
   housePurchaseCode: string;
   withdraw: { minimum: bigint; dailyLimit: bigint; holdDays: number; feePercent: number };

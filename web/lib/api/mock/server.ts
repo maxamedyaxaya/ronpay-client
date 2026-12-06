@@ -74,6 +74,8 @@ const toPackage = (p: PackageRow): OwnedPackage => ({
   tier: p.tier,
   price: p.price,
   boughtAt: iso(p.boughtAt),
+  slots: db.settings.packageLinkSlots,
+  rewardPercent: db.settings.packageLinkRewardPercent,
   // Placeholder domain until the real one is chosen.
   url: `https://roonpay.example/p/${p.code}`,
   buyers: p.buyers.map((b) => ({ name: b.name, initials: b.initials, at: iso(b.at) })),
@@ -153,6 +155,10 @@ function daily(): DailyReward {
   const claimedDays: number[] = [];
   for (let i = 0; i <= todayIndex; i++) if (db.dailyClaims.includes(dayKey(ago(todayIndex - i)))) claimedDays.push(i);
   return {
+    enabled: true,
+    // Sample data: the missed-day rule is "lose", so nothing is left to claim.
+    missedClaimable: [],
+    dayAmounts: Array<bigint>(7).fill(db.dailyAmount),
     weeklyTotal: db.weeklyTotal,
     dailyAmount: db.dailyAmount,
     todayIndex,
@@ -180,7 +186,16 @@ function wallet(): Wallet {
 
 export async function getConfig(): Promise<Config> {
   await delay();
-  return { settings: db.settings, catalog: db.catalog, depositAccounts: db.depositAccounts, withdraw: db.withdraw };
+  return { settings: db.settings, catalog: db.catalog, depositAccounts: db.depositAccounts, withdraw: db.withdraw,
+    withdrawMethods: db.depositAccounts.mobile.map((a) => ({ key: a.key, name: a.name })),
+    deposit: { minimum: 10000n },
+    notes: {
+      deposit: 'Deposits are confirmed in less than 30 minutes after our team checks your payment.',
+      withdraw: 'Withdrawals are reviewed and sent within 24 hours. You’ll get a notification with the reference.',
+    },
+    features: { daily: true, leaderboard: true },
+    leaderboardPeriods: ['today', 'week', 'month', 'all'],
+  };
 }
 
 export async function getProfile(): Promise<Profile> {
@@ -472,7 +487,8 @@ export function requestWithdrawal(req: WithdrawRequest, idempotencyKey: string):
 }
 
 /** Claim today's daily reward (CLAUDE.md §4.6): one per member per calendar day. */
-export function claimDaily(idempotencyKey: string): Promise<{ amount: bigint }> {
+/** Sample data: the missed-day rule is "lose", so only today can be claimed (`day` is ignored). */
+export function claimDaily(idempotencyKey: string, _day?: number): Promise<{ amount: bigint }> {
   return once(idempotencyKey, () => {
     if (db.packages.length === 0) throw new ApiError('NO_ACTIVE_PACKAGE', 'Buy a package first');
     const now = new Date();

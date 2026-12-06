@@ -91,7 +91,8 @@ export function ago(days: number, hh = 10, mm = 0): Date {
 export const weekdayIndex = (d: Date) => (d.getDay() + 6) % 7;
 export const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 
-const settings: Settings = {
+/** Sample data keeps one link % and slot count for every tier (the real API has them per tier). */
+const settings: Settings & { packageLinkRewardPercent: number; packageLinkSlots: number } = {
   // Starting value from the client's design ($1 → $0.90). Admin-editable later.
   packageLinkRewardPercent: 90,
   packageLinkSlots: 5,
@@ -131,7 +132,7 @@ const catalog: CatalogItem[] = [
   { tier: 'platinum', price: usd(25) },
   { tier: 'diamond', price: usd(50) },
   { tier: 'royal', price: usd(100) },
-];
+].map((c) => ({ ...c, tier: c.tier as TierKey, rewardPercent: settings.packageLinkRewardPercent, slots: settings.packageLinkSlots }));
 const priceOf = (tier: TierKey) => catalog.find((c) => c.tier === tier)?.price ?? 0n;
 const linkReward = (tier: TierKey) => (priceOf(tier) * BigInt(settings.packageLinkRewardPercent)) / 100n;
 

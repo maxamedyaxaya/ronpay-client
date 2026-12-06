@@ -6,8 +6,8 @@ import { ChevronRight, DollarSign, Hexagon, Trophy, UserCheck, UserPlus } from '
 
 import { InviteActions, ShareButton } from '@/components/Share';
 import { Avatar, Card, CopyRow, HexBadge, PageTitle, Pill, QueryView, Segmented, SlotBar, StatBox } from '@/components/ui';
-import type { Config, OwnedPackage, Team, TeamMember } from '@/lib/api';
-import { both, useConfig, useMyInviteCode, usePackages, useTeam } from '@/lib/api/hooks';
+import type { OwnedPackage, Team, TeamMember } from '@/lib/api';
+import { both, useMyInviteCode, usePackages, useTeam } from '@/lib/api/hooks';
 import { cn } from '@/lib/cn';
 import { shortDate } from '@/lib/dates';
 import { TIER_NAMES } from '@/lib/labels';
@@ -20,8 +20,7 @@ type Filter = 'all' | 'bought' | 'notYet';
 export default function TeamPage() {
   const team = useTeam();
   const packages = usePackages();
-  const config = useConfig();
-  return <QueryView query={both(both(team, packages), config)}>{([[t, p], c]) => <Body team={t} owned={p} config={c} />}</QueryView>;
+  return <QueryView query={both(team, packages)}>{([t, p]) => <Body team={t} owned={p} />}</QueryView>;
 }
 
 function MemberRow({ m }: { m: TeamMember }) {
@@ -44,18 +43,18 @@ function MemberRow({ m }: { m: TeamMember }) {
   );
 }
 
-function Body({ team, owned: allOwned, config }: { team: Team; owned: OwnedPackage[]; config: Config }) {
+function Body({ team, owned: allOwned }: { team: Team; owned: OwnedPackage[] }) {
   const [filter, setFilter] = useState<Filter>('all');
-  const total = config.settings.packageLinkSlots;
   // Client request (Dec 2026): a full package link is hidden once the member owns a newer
   // package of the same tier (CLAUDE.md §4.5.2).
   const owned = allOwned.filter(
-    (p) => p.buyers.length < total || !allOwned.some((o) => o.tier === p.tier && o.id !== p.id && Date.parse(o.boughtAt) > Date.parse(p.boughtAt)),
+    (p) => p.buyers.length < p.slots || !allOwned.some((o) => o.tier === p.tier && o.id !== p.id && Date.parse(o.boughtAt) > Date.parse(p.boughtAt)),
   );
   const inviteCode = useMyInviteCode().data;
   const boughtCount = team.members.filter((m) => m.tier).length;
   const earned = team.members.reduce((sum, m) => sum + m.reward, 0n);
-  const slotsLeft = owned.reduce((sum, p) => sum + Math.max(0, total - p.buyers.length), 0);
+  const slotsLeft = owned.reduce((sum, p) => sum + Math.max(0, p.slots - p.buyers.length), 0);
+  const slotsTotal = owned.reduce((sum, p) => sum + p.slots, 0);
   const members = team.members.filter((m) => (filter === 'all' ? true : filter === 'bought' ? m.tier : !m.tier));
 
   return (
@@ -66,7 +65,7 @@ function Body({ team, owned: allOwned, config }: { team: Team; owned: OwnedPacka
         <StatBox label="Bought a package" value={boughtCount} icon={UserCheck} tone="violet" />
         <StatBox label="Earned from invites" value={formatUsd(earned)} icon={DollarSign} tone="success" />
         <StatBox label="Total sign-ups" value={team.members.length} icon={UserPlus} tone="gold" />
-        <StatBox label="Slots left" value={`${slotsLeft} of ${total * owned.length}`} icon={Hexagon} tone="blue" />
+        <StatBox label="Slots left" value={`${slotsLeft} of ${slotsTotal}`} icon={Hexagon} tone="blue" />
       </div>
 
       {inviteCode ? (
@@ -77,6 +76,8 @@ function Body({ team, owned: allOwned, config }: { team: Team; owned: OwnedPacka
         </Card>
       ) : null}
 
+      {/* Hidden while the admin has the leaderboard switched off (rank is null). */}
+      {team.rank ? (
       <Link href="/leaderboard" className="flex min-h-touch items-center gap-3 rounded-2xl border border-gold/30 bg-gold/10 px-4 py-3 hover:bg-gold/15">
         <span className="inline-flex size-10 items-center justify-center rounded-xl bg-gold/20 text-gold">
           <Trophy className="size-[18px]" aria-hidden />
@@ -89,6 +90,7 @@ function Body({ team, owned: allOwned, config }: { team: Team; owned: OwnedPacka
         </span>
         <ChevronRight className="size-[18px] text-muted" aria-hidden />
       </Link>
+      ) : null}
 
       <h2 className="mt-2 text-[17px] font-bold">My package links</h2>
       {owned.length === 0 ? (
@@ -102,6 +104,7 @@ function Body({ team, owned: allOwned, config }: { team: Team; owned: OwnedPacka
         <div className="grid gap-3 sm:grid-cols-2">
           {owned.map((p) => {
             const used = p.buyers.length;
+            const total = p.slots;
             const full = used >= total;
             return (
               <div key={p.id} className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">

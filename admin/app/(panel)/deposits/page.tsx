@@ -10,7 +10,7 @@ import { waited, when } from '@/lib/dates';
 import { errorText } from '@/lib/errors';
 import { useAction, useDeposits, useMethods, useSettings } from '@/lib/hooks';
 import { useNow } from '@/lib/useNow';
-import { formatUsd } from '@/lib/money';
+import { formatUsd, parseUsd } from '@/lib/money';
 import type { DepositRow, DepositStatus, PaymentMethod, Settings } from '@/lib/types';
 
 // Design reference: docs/RoonPay-UI-Design-v1.1.pdf, page 22, without receipts (members don't
@@ -63,11 +63,31 @@ export default function DepositsPage() {
 function Requests({ rows }: { rows: DepositRow[] }) {
   const toast = useToast();
   const decide = useAction(api.decideDeposit);
+  const decideMany = useAction(api.decideDeposits);
   const [rejecting, setRejecting] = useState<DepositRow | null>(null);
+  const [rejectAll, setRejectAll] = useState(false);
+  const [approveAll, setApproveAll] = useState(false);
   const now = useNow();
+  const pending = rows.filter((d) => d.status === 'PENDING');
+  const pendingTotal = pending.reduce((n, d) => n + d.amount, 0n);
   if (rows.length === 0) return <Empty>No deposits here.</Empty>;
   return (
     <>
+      {pending.length > 1 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+          <p className="text-sm text-muted">
+            {pending.length} waiting · <b className="text-ink">{formatUsd(pendingTotal)}</b>
+          </p>
+          <div className="flex gap-2">
+            <Button size="sm" variant="danger" onClick={() => setRejectAll(true)}>
+              Reject all
+            </Button>
+            <Button size="sm" variant="success" onClick={() => setApproveAll(true)}>
+              Approve all
+            </Button>
+          </div>
+        </div>
+      ) : null}
       <Table label="Deposit requests">
         <thead>
           <tr>
@@ -147,6 +167,48 @@ function Requests({ rows }: { rows: DepositRow[] }) {
         danger
         run={(reason) => api.decideDeposit(rejecting!.id, 'reject', reason)}
       />
+      <PromptDialog
+        open={rejectAll}
+        onClose={() => setRejectAll(false)}
+        title={`Reject ${pending.length} deposits`}
+        intro={<>Nothing is added to any wallet. Every member will see this reason.</>}
+        label="Reason"
+        placeholder="e.g. Reference not found in the statement."
+        confirm="Reject all"
+        danger
+        run={(reason) => api.decideDeposits(pending.map((d) => d.id), 'reject', reason)}
+      />
+      <Dialog
+        open={approveAll}
+        onClose={() => setApproveAll(false)}
+        title={`Approve ${pending.length} deposits`}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setApproveAll(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="success"
+              loading={decideMany.isPending}
+              onClick={() =>
+                decideMany.mutate([pending.map((d) => d.id), 'approve'], {
+                  onSuccess: () => {
+                    toast(`${formatUsd(pendingTotal)} added to ${pending.length} wallets`);
+                    setApproveAll(false);
+                  },
+                  onError: (e) => toast(errorText(e), 'danger'),
+                })
+              }
+            >
+              Approve all
+            </Button>
+          </>
+        }
+      >
+        <Notice>
+          This adds <b>{formatUsd(pendingTotal)}</b> to {pending.length} members’ wallets. Only approve payments you found in your mobile money or bank statements.
+        </Notice>
+      </Dialog>
     </>
   );
 }
@@ -262,10 +324,33 @@ function Messages({ s }: { s: Settings }) {
   const toast = useToast();
   const [deposit, setDeposit] = useState(s.notes.deposit);
   const [withdraw, setWithdraw] = useState(s.notes.withdraw);
+  const [min, setMin] = useState(formatUsd(s.depositMinimum).slice(1).replace(/,/g, ''));
+  const [minError, setMinError] = useState<string>();
   const save = useAction(api.saveSettings);
+  const saveMin = useAction(api.saveSettings);
   return (
     <Card className="flex flex-col gap-4 p-5">
       <div>
+        <h2 className="text-[15px] font-bold">Minimum deposit</h2>
+        <p className="text-xs text-muted">Members can’t send a deposit below this amount</p>
+      </div>
+      <div className="flex items-end gap-2">
+        <div className="flex-1">
+          <TextInput label="Minimum deposit" prefix="$" inputMode="decimal" value={min} onChange={(e) => setMin(e.target.value.replace(/[^0-9.]/g, ''))} error={minError} />
+        </div>
+        <Button
+          loading={saveMin.isPending}
+          onClick={() => {
+            const units = parseUsd(min);
+            if (!units) return setMinError('Enter an amount like 1.00');
+            setMinError(undefined);
+            saveMin.mutate([{ depositMinimum: units }, 'Minimum deposit'], { onSuccess: () => toast('Minimum deposit saved'), onError: (e) => setMinError(errorText(e)) });
+          }}
+        >
+          Save
+        </Button>
+      </div>
+      <div className="border-t border-border pt-4">
         <h2 className="text-[15px] font-bold">Messages shown to members</h2>
         <p className="text-xs text-muted">The small time note under the Deposit and Withdraw forms</p>
       </div>

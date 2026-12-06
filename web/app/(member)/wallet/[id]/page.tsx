@@ -7,7 +7,7 @@ import { ShareButton } from '@/components/Share';
 import { statusLabel, txLook, txText } from '@/components/TxRow';
 import { Button, ButtonLink, Card, CopyRow, Notice, PageTitle, QueryView, TestBox } from '@/components/ui';
 import type { Tx, TxStatus } from '@/lib/api';
-import { useDevAdminAction, useTransaction } from '@/lib/api/hooks';
+import { useConfig, useDevAdminAction, useTransaction } from '@/lib/api/hooks';
 import { cn } from '@/lib/cn';
 import { shortDate, timeOf } from '@/lib/dates';
 import { TIER_NAMES } from '@/lib/labels';
@@ -52,6 +52,8 @@ function headline(t: Tx) {
 
 function Receipt({ tx: t, fresh }: { tx: Tx; fresh: boolean }) {
   const s = statusLook[t.status];
+  // The admin's messages (§4.3, §4.7).
+  const notes = useConfig().data?.notes;
   const look = txLook[t.kind];
   const { title } = txText(t);
   const amount = t.amount < 0n ? -t.amount : t.amount;
@@ -118,9 +120,9 @@ function Receipt({ tx: t, fresh }: { tx: Tx; fresh: boolean }) {
         <CopyRow label="Transaction ID" value={t.id.toUpperCase()} mono divider={false} />
       </Card>
 
-      {t.status === 'pending' && isDeposit ? <Notice tone="warning" title="Deposits are confirmed in less than 30 minutes after our team checks your payment." /> : null}
+      {t.status === 'pending' && isDeposit && notes ? <Notice tone="warning" title={notes.deposit} /> : null}
       {(t.status === 'pending' || t.status === 'approved') && isWithdrawal ? (
-        <Notice tone="warning" title="Withdrawals are reviewed and sent within 24 hours. You’ll get a notification with the reference." />
+        <Notice tone="warning" title={notes?.withdraw ?? ''} />
       ) : null}
       {t.status === 'rejected' && isWithdrawal ? <Notice title="The full amount is back in your wallet." /> : null}
 

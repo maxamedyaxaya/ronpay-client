@@ -16,6 +16,7 @@ export const usePurchases = (q: string) => useQuery({ queryKey: ['purchases', q]
 export const useRewards = () => useQuery({ queryKey: ['rewards'], queryFn: api.listRewards });
 export const useDeposits = (status: DepositStatus | 'ALL') => useQuery({ queryKey: ['deposits', status], queryFn: () => api.listDeposits(status) });
 export const useMethods = () => useQuery({ queryKey: ['methods'], queryFn: api.listMethods });
+export const useWithdrawMethods = () => useQuery({ queryKey: ['withdrawMethods'], queryFn: api.listWithdrawMethods });
 export const useWithdrawals = (status: WithdrawalStatus) => useQuery({ queryKey: ['withdrawals', status], queryFn: () => api.listWithdrawals(status) });
 export const useSettings = () => useQuery({ queryKey: ['settings'], queryFn: api.getSettings });
 export const useRewardStats = () => useQuery({ queryKey: ['rewardStats'], queryFn: api.getRewardStats });

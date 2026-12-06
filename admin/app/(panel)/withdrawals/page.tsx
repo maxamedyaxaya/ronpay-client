@@ -1,29 +1,36 @@
 'use client';
 
 import { useState } from 'react';
+import { ArrowDown, ArrowUp, Plus } from 'lucide-react';
 
-import { Button, Card, PageHeader, Pills, QueryView, TextInput, useToast } from '@/components/ui';
+import { Button, Card, CardHeader, Dialog, PageHeader, Pills, PromptDialog, QueryView, TextInput, Toggle, useToast } from '@/components/ui';
 import { WithdrawalTable } from '@/components/WithdrawalTable';
 import { api } from '@/lib/api';
 import { errorText } from '@/lib/errors';
-import { useAction, useSettings, useWithdrawals } from '@/lib/hooks';
+import { useAction, useSettings, useWithdrawMethods, useWithdrawals } from '@/lib/hooks';
 import { formatUsd, parseUsd } from '@/lib/money';
-import type { Settings, WithdrawalStatus } from '@/lib/types';
+import type { Settings, WithdrawMethod, WithdrawalStatus } from '@/lib/types';
 
 // Design reference: docs/RoonPay-UI-Design-v1.1.pdf, page 23, plus the commission
-// (client request, CLAUDE.md §4.7).
+// (client request, CLAUDE.md §4.7), the withdraw methods list and approve / reject all.
 export default function WithdrawalsPage() {
   const [status, setStatus] = useState<WithdrawalStatus>('PENDING');
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [rejecting, setRejecting] = useState<string[] | null>(null);
   const q = useWithdrawals(status);
   const settings = useSettings();
   const toast = useToast();
   const approve = useAction(api.approveWithdrawals);
   const c = q.data?.counts;
+  const rows = q.data?.rows ?? [];
+  // The buttons act on the ticked rows, or on every row in this tab when none is ticked.
+  const target = selected.size ? [...selected] : rows.map((r) => r.id);
+  const which = selected.size ? `selected (${selected.size})` : `all (${rows.length})`;
+  const canReject = status === 'PENDING' || status === 'APPROVED';
 
   return (
     <>
-      <PageHeader title="Withdrawals" note="Review, approve and pay out to Zaad, EVC Plus, eDahab and Sahal" />
+      <PageHeader title="Withdrawals" note="Review, approve and pay out to the methods members pick" />
       {settings.data ? <Rules s={settings.data} /> : null}
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
@@ -41,29 +48,134 @@ export default function WithdrawalsPage() {
               { key: 'REJECTED', label: `Rejected · ${c?.REJECTED ?? 0}` },
             ]}
           />
-          {status === 'PENDING' ? (
-            <Button
-              disabled={selected.size === 0}
-              loading={approve.isPending}
-              onClick={() =>
-                approve.mutate([[...selected]], {
-                  onSuccess: () => {
-                    toast(`Approved ${selected.size} withdrawal${selected.size === 1 ? '' : 's'}`);
-                    setSelected(new Set());
-                  },
-                  onError: (e) => toast(errorText(e), 'danger'),
-                })
-              }
-            >
-              Approve selected{selected.size ? ` (${selected.size})` : ''}
-            </Button>
+          {canReject && rows.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="danger" onClick={() => setRejecting(target)}>
+                Reject {which}
+              </Button>
+              {status === 'PENDING' ? (
+                <Button
+                  variant="success"
+                  loading={approve.isPending}
+                  onClick={() =>
+                    approve.mutate([target], {
+                      onSuccess: () => {
+                        toast(`Approved ${target.length} withdrawal${target.length === 1 ? '' : 's'}`);
+                        setSelected(new Set());
+                      },
+                      onError: (e) => toast(errorText(e), 'danger'),
+                    })
+                  }
+                >
+                  Approve {which}
+                </Button>
+              ) : null}
+            </div>
           ) : null}
         </div>
         <QueryView query={q} rows={5}>
-          {(d) => <WithdrawalTable rows={d.rows} status={status} selectable={status === 'PENDING'} selected={selected} onSelect={setSelected} />}
+          {(d) => <WithdrawalTable rows={d.rows} status={status} selectable={canReject} selected={selected} onSelect={setSelected} />}
         </QueryView>
       </Card>
+      <PromptDialog
+        open={!!rejecting}
+        onClose={() => setRejecting(null)}
+        title={`Reject ${rejecting?.length ?? 0} withdrawal${rejecting?.length === 1 ? '' : 's'}`}
+        intro={<>Each member gets the full amount back, commission included. They will all see this reason.</>}
+        label="Reason"
+        placeholder="e.g. The number could not receive the payment."
+        confirm="Reject"
+        danger
+        run={async (reason) => {
+          await api.rejectWithdrawals(rejecting!, reason);
+          setSelected(new Set());
+        }}
+      />
+      <Methods />
     </>
+  );
+}
+
+/** Where members can be paid (§4.7). Members only see the methods that are on. */
+function Methods() {
+  const q = useWithdrawMethods();
+  const toast = useToast();
+  const save = useAction(api.saveWithdrawMethod);
+  const move = useAction(api.moveWithdrawMethod);
+  const [edit, setEdit] = useState<WithdrawMethod | null>(null);
+  const [error, setError] = useState<string>();
+  const close = () => {
+    setEdit(null);
+    setError(undefined);
+  };
+
+  return (
+    <Card>
+      <CardHeader
+        title="Withdraw methods"
+        note="Members pick one of these for their withdrawal number. Turning one off stops withdrawals to it until the member picks another."
+        right={
+          <Button size="sm" variant="secondary" icon={Plus} onClick={() => setEdit({ id: '', name: '', enabled: true })}>
+            Add method
+          </Button>
+        }
+      />
+      <QueryView query={q}>
+        {(list) => (
+          <ul className="grid gap-2 p-4 md:grid-cols-2">
+            {list.map((m, i) => (
+              <li key={m.id} className="flex items-center gap-3 rounded-2xl border border-border bg-bg/50 px-3 py-2.5">
+                <div className="flex flex-col">
+                  <button type="button" aria-label={`Move ${m.name} up`} disabled={i === 0 || move.isPending} onClick={() => move.mutate([m.id, -1])} className="rounded p-0.5 text-muted hover:text-ink disabled:opacity-30">
+                    <ArrowUp size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Move ${m.name} down`}
+                    disabled={i === list.length - 1 || move.isPending}
+                    onClick={() => move.mutate([m.id, 1])}
+                    className="rounded p-0.5 text-muted hover:text-ink disabled:opacity-30"
+                  >
+                    <ArrowDown size={14} />
+                  </button>
+                </div>
+                <p className="min-w-0 flex-1 truncate text-sm font-bold">{m.name}</p>
+                <Button size="sm" variant="secondary" onClick={() => setEdit({ ...m })}>
+                  Rename
+                </Button>
+                <Toggle
+                  label={`Let members withdraw to ${m.name}`}
+                  checked={m.enabled}
+                  onChange={(v) => save.mutate([{ ...m, enabled: v }], { onSuccess: () => toast(v ? `${m.name} is on` : `${m.name} is off`), onError: (e) => toast(errorText(e), 'danger') })}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </QueryView>
+      <Dialog
+        open={!!edit}
+        onClose={close}
+        title={edit?.id ? `Rename ${edit.name}` : 'Add a withdraw method'}
+        footer={
+          <>
+            <Button variant="secondary" onClick={close}>
+              Cancel
+            </Button>
+            <Button loading={save.isPending} onClick={() => edit && save.mutate([edit], { onSuccess: () => (toast('Saved'), close()), onError: (e) => setError(errorText(e)) })}>
+              Save
+            </Button>
+          </>
+        }
+      >
+        {edit ? (
+          <>
+            <TextInput label="Name members see" placeholder="e.g. Golis Pay" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} error={error} />
+            {edit.id ? <p className="text-xs text-muted">Members who use this method keep their number; only the name changes.</p> : null}
+          </>
+        ) : null}
+      </Dialog>
+    </Card>
   );
 }
 

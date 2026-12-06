@@ -132,7 +132,8 @@ export const buyPackage = (tier: TierKey, key: string, code: string, linkCode?: 
   call<OwnedPackage>('/me/packages', { body: { tier, code, linkCode }, key });
 export const submitDeposit = (req: DepositRequest, key: string) => call<{ id: string }>('/me/deposits', { body: req, key });
 export const requestWithdrawal = (req: WithdrawRequest, key: string) => call<WithdrawResult>('/me/withdrawals', { body: req, key });
-export const claimDaily = (key: string) => call<{ amount: bigint }>('/me/daily/claim', { body: {}, key });
+/** `day` (0 = Monday): an earlier day of this week, when the admin lets missed days be claimed (§4.6). */
+export const claimDaily = (key: string, day?: number) => call<{ amount: bigint }>('/me/daily/claim', { body: day === undefined ? {} : { day }, key });
 export const updateProfile = (u: ProfileUpdate) => call<Profile>('/me/profile', { method: 'PATCH', body: u });
 export const setWithdrawNumber = (req: WithdrawNumberRequest) => call<Profile>('/me/withdraw-number', { method: 'PUT', body: req });
 export const setPin = (req: SetPinRequest) => call<Profile>('/me/pin', { method: 'PUT', body: req });

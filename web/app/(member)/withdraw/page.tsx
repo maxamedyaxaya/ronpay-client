@@ -102,6 +102,8 @@ function Body({ available, config, profile }: { available: bigint; config: Confi
               return setPinError(`Too many wrong PINs. Try again after ${timeOf(String(err.details.until))}, or reset your PIN in Profile.`);
             case 'EMAIL_NOT_CONFIRMED':
               return setPinError('Confirm your email first');
+            case 'METHOD_OFF':
+              return setPinError(`Withdrawals to ${String(err.details.method ?? 'this method')} are not available now. Change your withdrawal number in Profile.`);
             case 'BELOW_MINIMUM':
               setStep('amount');
               return setError(`The minimum withdrawal is ${formatUsd(minimum)}.`);
@@ -216,7 +218,7 @@ function Body({ available, config, profile }: { available: bigint; config: Confi
         </p>
       </div>
 
-      <Notice tone="warning" title="Withdrawals are reviewed and sent within 24 hours. You’ll get a notification with the reference." />
+      <Notice tone="warning" title={config.notes.withdraw} />
 
       {step === 'pin' ? (
         <TextInput

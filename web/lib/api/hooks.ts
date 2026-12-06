@@ -17,7 +17,8 @@ export const queryClient = new QueryClient({
 
 // ---------- Reads ----------
 
-export const useConfig = () => useQuery({ queryKey: ['config'], queryFn: api.getConfig, staleTime: 5 * 60_000 });
+// Short stale time: admin changes (hidden packages, switches, messages) show up within a minute.
+export const useConfig = () => useQuery({ queryKey: ['config'], queryFn: api.getConfig, staleTime: 30_000 });
 export const useProfile = () => useQuery({ queryKey: ['profile'], queryFn: api.getProfile });
 export const useHome = () => useQuery({ queryKey: ['home'], queryFn: api.getHome });
 export const useWallet = () => useQuery({ queryKey: ['wallet'], queryFn: api.getWallet });
@@ -85,7 +86,7 @@ export function useRequestWithdrawal() {
 export function useClaimDaily() {
   const refresh = useRefreshAll();
   return useMutation({
-    mutationFn: ({ key }: { key: string }) => api.claimDaily(key),
+    mutationFn: ({ key, day }: { key: string; day?: number }) => api.claimDaily(key, day),
     onSuccess: refresh,
   });
 }
