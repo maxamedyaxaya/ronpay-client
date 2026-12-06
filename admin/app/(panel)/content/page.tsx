@@ -149,7 +149,7 @@ function AddPoster({ open, onClose }: { open: boolean; onClose: () => void }) {
             onClick={async () => {
               setError(undefined);
               if (!file) return setError('Choose an image.');
-              // The image is uploaded first (Cloudflare R2), then the poster is saved with its address.
+              // The image is uploaded first (Cloudinary), then the poster is saved with its address.
               let imageUrl: string;
               setUploading(true);
               try {

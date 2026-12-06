@@ -39,7 +39,7 @@ Package manager: **npm** (no pnpm, no yarn, **no npm workspaces**). Node 20+, np
 | Auth | **Email + password only** (no Google sign-in, no phone-number login). JWT access (15 min) + refresh token (30 days, rotated). No SMS step; email codes only for password reset and email confirmation (§4.1). |
 | Jobs / scheduling | **No Redis for now** (Dec 2026): the weekly reward cycle is worked out from the date, notifications are written in the same transaction as the money change, rate limits are kept in memory. Add BullMQ + Redis later only if traffic needs it. |
 | Push notifications | Firebase Cloud Messaging (Android + iOS) |
-| File uploads | **Cloudflare R2** (S3-compatible) for admin home posters. Never store files in the DB. |
+| File uploads | **Cloudinary** (free plan, no card; Dec 2026, replaced Cloudflare R2, which needed a card) for admin home posters, delivered compressed (`f_auto,q_auto`). Never store files in the DB. |
 | Admin web | Next.js + Tailwind, server-side calls to the API |
 | Mobile | **React Native + Expo** (managed workflow, EAS Build), Expo Router, **NativeWind v4** (Tailwind CSS for React Native), React Query, Zustand for small UI state |
 | Tests | Vitest (unit), Supertest against a real Postgres test DB (integration) |

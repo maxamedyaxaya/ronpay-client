@@ -89,7 +89,7 @@ export const searchMembers = (text: string) => call<R<'searchMembers'>>(`/member
 export const sendNotification: Fn['sendNotification'] = (input) => post('/notifications', input);
 export const listSent = () => call<R<'listSent'>>('/notifications');
 
-/** Uploads a poster image (to Cloudflare R2, through the API) and returns its public address. */
+/** Uploads a poster image (to Cloudinary, through the API) and returns its public address. */
 export async function uploadPoster(file: File): Promise<string> {
   const form = new FormData();
   form.append('image', file);
