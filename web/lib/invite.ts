@@ -17,12 +17,13 @@ export function cleanInviteCode(typed: string): string {
     .slice(0, INVITE_CODE_LENGTH);
 }
 
-/** Where the website runs. Placeholder domain until the real one is chosen. */
-export const SITE_URL = 'https://roonpay.example';
+/**
+ * The invite link that carries the code, on the member website the API names (config.siteUrl),
+ * so it matches the package links. Without it: this website's own address.
+ */
+export const inviteLink = (code: string, siteUrl?: string) =>
+  `${(siteUrl || (typeof window !== 'undefined' ? window.location.origin : '')).replace(/\/$/, '')}/invite/${code}`;
 
-/** The invite link that carries the code. */
-export const inviteLink = (code: string) => `${SITE_URL}/invite/${code}`;
-
-export const inviteMessage = (code: string) =>
-  `Join me on RoomPay! Sign up with my invite code ${code} or open this link: ${inviteLink(code)}`;
+export const inviteMessage = (code: string, siteUrl?: string) =>
+  `Join me on RoomPay! Sign up with my invite code ${code} or open this link: ${inviteLink(code, siteUrl)}`;
 

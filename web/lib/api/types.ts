@@ -61,6 +61,8 @@ export type Config = {
   /** Admin switches: hide these parts while they are off. */
   features: { daily: boolean; leaderboard: boolean };
   leaderboardPeriods: LeaderPeriod[];
+  /** The member website; invite links point here (sent by the API since Dec 2026). */
+  siteUrl?: string;
   /** True while no email service is connected: codes are shown in test-mode boxes instead. */
   testMode?: boolean;
 };

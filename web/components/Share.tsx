@@ -5,6 +5,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { QrCode, Share2 } from 'lucide-react';
 
 import { Button, Dialog, useToast } from '@/components/ui';
+import { useConfig } from '@/lib/api/hooks';
 import { inviteLink, inviteMessage } from '@/lib/invite';
 
 /** Opens the browser's share sheet when there is one; otherwise copies the text. */
@@ -52,14 +53,15 @@ export function QrBox({ value, label }: { value: string; label: string }) {
 /** Share and Show QR buttons for the member's personal invite link (CLAUDE.md §4.5.1). */
 export function InviteActions({ code }: { code: string }) {
   const [qr, setQr] = useState(false);
+  const siteUrl = useConfig().data?.siteUrl;
   return (
     <div className="grid grid-cols-2 gap-3">
-      <ShareButton text={inviteMessage(code)} />
+      <ShareButton text={inviteMessage(code, siteUrl)} />
       <Button icon={QrCode} variant="outline" onClick={() => setQr(true)}>
         Show QR
       </Button>
       <Dialog open={qr} onClose={() => setQr(false)} title="Your invite QR code">
-        <QrBox value={inviteLink(code)} label="QR code for your invite link" />
+        <QrBox value={inviteLink(code, siteUrl)} label="QR code for your invite link" />
         <p className="text-center text-sm text-muted">
           Friends who scan it get your code <span className="font-mono font-bold text-ink">{code}</span> filled in on Create account.
         </p>
