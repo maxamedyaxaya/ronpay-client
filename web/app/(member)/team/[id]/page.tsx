@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import { QrBox, ShareButton } from '@/components/Share';
 import { ButtonLink, Card, CopyRow, HexBadge, Notice, PageTitle, QueryView, SlotBar } from '@/components/ui';
 import type { OwnedPackage } from '@/lib/api';
-import { usePackage } from '@/lib/api/hooks';
+import { useMyInviteCode, usePackage } from '@/lib/api/hooks';
 import { cn } from '@/lib/cn';
 import { shortDate } from '@/lib/dates';
 import { TIER_NAMES } from '@/lib/labels';
@@ -19,6 +19,8 @@ export default function PackageDetailsPage() {
 }
 
 function Body({ p }: { p: OwnedPackage }) {
+  // Buyers can type this code at checkout instead of opening the link (§4.5.2).
+  const code = useMyInviteCode().data;
   // This link keeps the % and slots it was bought with (§4.5.2).
   const { rewardPercent: percent, slots: total } = p;
   const tier = TIER_NAMES[p.tier];
@@ -66,9 +68,10 @@ function Body({ p }: { p: OwnedPackage }) {
           <div>
             <h2 className="text-[15px] font-bold">Your package link</h2>
             <p className="text-[13px] text-muted">
-              When someone buys {tier} through this link, you earn {formatUsd(perSale)}.
+              When someone buys {tier} through this link or with your code, you earn {formatUsd(perSale)}.
             </p>
           </div>
+          {code ? <CopyRow label="Code" value={code} mono divider={false} /> : null}
           <CopyRow label="Link" value={p.url.replace('https://', '')} mono divider={false} />
           <QrBox value={p.url} label={`QR code for your ${tier} package link`} />
           <ShareButton full text={`Join me on RoomPay and get the ${tier} package: ${p.url}`} />

@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 
-import { Avatar, Card, HexBadge, PageTitle, QueryView, Segmented, TierName } from '@/components/ui';
+import { Avatar, Card, HexBadge, Notice, PageTitle, QueryView, Segmented, TierName } from '@/components/ui';
 import type { Leader, Leaderboard, LeaderPeriod } from '@/lib/api';
-import { useLeaderboard, useProfile } from '@/lib/api/hooks';
+import { useConfig, useLeaderboard, useProfile } from '@/lib/api/hooks';
 import { cn } from '@/lib/cn';
 import { formatUsd } from '@/lib/money';
 import type { TierKey } from '@/lib/theme';
@@ -14,25 +14,46 @@ const medal: Record<number, TierKey> = { 1: 'gold', 2: 'silver', 3: 'bronze' };
 const medalBorder: Record<number, string> = { 1: 'border-tier-gold', 2: 'border-tier-silver', 3: 'border-tier-bronze' };
 const podiumHeight: Record<number, string> = { 1: 'h-36', 2: 'h-32', 3: 'h-28' };
 
+const PERIODS: { key: LeaderPeriod; label: string }[] = [
+  { key: 'today', label: 'Today' },
+  { key: 'week', label: 'Week' },
+  { key: 'month', label: 'Month' },
+  { key: 'all', label: 'All time' },
+];
+
 // Ranked by friends who joined from the member's links, with money earned from invites (CLAUDE.md §4.8).
+// Only the periods the admin switched on are shown.
 export default function LeaderboardPage() {
-  const [period, setPeriod] = useState<LeaderPeriod>('month');
-  const query = useLeaderboard(period);
+  const config = useConfig();
+  return (
+    <QueryView query={config}>
+      {(c) => {
+        const shown = c.features.leaderboard ? PERIODS.filter((p) => c.leaderboardPeriods.includes(p.key)) : [];
+        if (shown.length === 0) {
+          return (
+            <div className="flex flex-col gap-5">
+              <PageTitle title="Leaderboard" />
+              <Notice tone="info" title="The leaderboard is not available right now." />
+            </div>
+          );
+        }
+        return <Periods shown={shown} />;
+      }}
+    </QueryView>
+  );
+}
+
+function Periods({ shown }: { shown: typeof PERIODS }) {
+  // Start on "Month" when it is shown, else the first period the admin allows.
+  const [period, setPeriod] = useState<LeaderPeriod>(shown.some((p) => p.key === 'month') ? 'month' : shown[0].key);
+  // If the admin hides the chosen period while the page is open, fall back to the first one.
+  const current = shown.some((p) => p.key === period) ? period : shown[0].key;
+  const query = useLeaderboard(current);
   const initials = useProfile().data?.initials ?? '';
   return (
     <div className="flex flex-col gap-5">
       <PageTitle title="Leaderboard" note="Ranked by friends invited from your link" />
-      <Segmented
-        label="Period"
-        value={period}
-        onChange={setPeriod}
-        options={[
-          { key: 'today', label: 'Today' },
-          { key: 'week', label: 'Week' },
-          { key: 'month', label: 'Month' },
-          { key: 'all', label: 'All time' },
-        ]}
-      />
+      {shown.length > 1 ? <Segmented label="Period" value={current} onChange={setPeriod} options={shown} /> : null}
       <QueryView query={query}>{(b) => <Board board={b} initials={initials} />}</QueryView>
     </div>
   );
