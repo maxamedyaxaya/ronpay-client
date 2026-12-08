@@ -164,7 +164,7 @@ function Posters({ posters }: { posters: Poster[] }) {
   );
 }
 
-/** Daily reward (CLAUDE.md §4.6): one claim per day, needs an active package. */
+/** Daily reward (CLAUDE.md §4.6): one claim per day, open to every member. */
 function DailyReward({ d }: { d: Home }) {
   const claim = useClaimDaily();
   const key = useIdempotencyKey();
@@ -226,7 +226,7 @@ function DailyReward({ d }: { d: Home }) {
         loading={claim.isPending}
         onClick={() => claim.mutate({ key: key.get() }, { onSuccess: key.renew })}
       >
-        {r.claimedToday ? 'Claimed today · come back tomorrow' : r.canClaim ? `Claim today’s reward · ${formatUsd(r.dailyAmount)}` : 'Buy a package to claim daily rewards'}
+        {r.claimedToday ? 'Claimed today · come back tomorrow' : r.canClaim ? `Claim today’s reward · ${formatUsd(r.dailyAmount)}` : 'No reward today'}
       </Button>
       {claim.isError ? (
         <Notice tone="danger" title={isApiError(claim.error) && claim.error.code === 'ALREADY_CLAIMED' ? 'Claimed today · come back tomorrow' : 'Something went wrong. Please try again.'} />

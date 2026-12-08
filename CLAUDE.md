@@ -151,7 +151,7 @@ There are **two kinds of links**. The personal invite also has a **code** that c
 - For each week the admin sets a **weekly total** (e.g. $0.10) that applies to everyone, not per package. It is split evenly into the 7 days (÷ 7, **4 decimals**, e.g. $0.0143), and the admin can then **change each day (Mon–Sun) on its own** (owner's request, Dec 2026); the weekly total is then the sum of the 7 days.
 - The admin saves the days for **this week** (applies at once) or **next week**. A week's amounts carry on to the following weeks until new ones are set (`weekly_rewards.dayAmounts`; old rows without days pay total ÷ 7).
 - A claim pays **that day's** amount, also a missed day claimed later under `CLAIM_UNTIL_WEEK_END`.
-- Only members with at least one active package can claim. One claim per member per calendar day (unique key).
+- **Every member can claim**, with or without a package (owner's choice, Dec 2026; it used to need an active package). One claim per member per calendar day (unique key).
 - Missed-day rule (admin setting): `LOSE` (the day is gone) or `CLAIM_UNTIL_WEEK_END` (the apps show missed days of this week that can still be claimed; the member taps one to claim it).
 - The admin can **switch the daily reward off**: the apps hide it and claims are refused.
 - A new 7-day cycle starts automatically each week.

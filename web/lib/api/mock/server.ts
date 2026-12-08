@@ -164,7 +164,7 @@ function daily(): DailyReward {
     todayIndex,
     claimedToday: db.dailyClaims.includes(dayKey(now)),
     claimedDays,
-    canClaim: db.packages.length > 0,
+    canClaim: true, // every member can claim (§4.6)
   };
 }
 
@@ -490,7 +490,6 @@ export function requestWithdrawal(req: WithdrawRequest, idempotencyKey: string):
 /** Sample data: the missed-day rule is "lose", so only today can be claimed (`day` is ignored). */
 export function claimDaily(idempotencyKey: string, _day?: number): Promise<{ amount: bigint }> {
   return once(idempotencyKey, () => {
-    if (db.packages.length === 0) throw new ApiError('NO_ACTIVE_PACKAGE', 'Buy a package first');
     const now = new Date();
     const key = dayKey(now);
     if (db.dailyClaims.includes(key)) throw new ApiError('ALREADY_CLAIMED', 'Already claimed today');

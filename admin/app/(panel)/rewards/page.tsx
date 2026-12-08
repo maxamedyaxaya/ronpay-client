@@ -181,7 +181,7 @@ function Daily({ s }: { s: Settings }) {
           </button>
         </div>
         <p className="text-xs text-muted">
-          Every member with an active package can claim that day’s amount once. Amounts keep 4 decimals here; members see 2. They carry on to the next weeks until you set new ones.
+          Every member can claim that day’s amount once, with or without a package. Amounts keep 4 decimals here; members see 2. They carry on to the next weeks until you set new ones.
         </p>
       </section>
 
