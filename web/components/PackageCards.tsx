@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 
 import { HexBadge, Pill, SlotBar } from '@/components/ui';
-import type { OwnedPackage } from '@/lib/api';
+import type { CatalogItem, OwnedPackage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { TIER_NAMES } from '@/lib/labels';
 import { formatUsd, percentOf } from '@/lib/money';
@@ -102,11 +102,48 @@ export function OwnedPackageCard({ p, className }: { p: OwnedPackage; className?
   );
 }
 
-/** Swipe (or use the arrows) between owned packages; the last card buys another one. Like the app's Home. */
-export function PackageSlider({ packages }: { packages: OwnedPackage[] }) {
+/** A tier the member doesn't own yet: the same card, dimmed, with a Buy pill. Opens checkout. */
+export function BuyPackageCard({ p, className }: { p: CatalogItem; className?: string }) {
+  const perReferral = percentOf(p.price, p.rewardPercent);
+  return (
+    <Link
+      href={`/checkout?tier=${p.tier}`}
+      aria-label={`Buy ${TIER_NAMES[p.tier]} for ${formatUsd(p.price, { whole: true })}`}
+      className={cn('relative flex aspect-[1/0.58] min-h-44 flex-col justify-between overflow-hidden rounded-3xl border border-border bg-surface p-4 transition hover:border-muted/50', TIER_CLASS[p.tier].split(' ')[0], className)}
+    >
+      <Honeycomb className="-right-10 -top-6 h-28 w-48 opacity-50" />
+      <div className="relative flex items-center gap-3 opacity-70">
+        <HexBadge tier={p.tier} size={44} />
+        <p className="flex-1 truncate text-xl font-extrabold">{TIER_NAMES[p.tier]}</p>
+      </div>
+      <span className="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-bold text-white">
+        <Plus className="size-3.5" strokeWidth={2.6} aria-hidden />
+        Buy
+      </span>
+      <div className="relative flex items-end gap-4 opacity-70">
+        <div>
+          <p className="text-[10px] font-medium uppercase tracking-wider text-muted">Price</p>
+          <p className={cn('text-[22px] font-extrabold', TIER_TEXT[p.tier])}>{formatUsd(p.price, { whole: true })}</p>
+        </div>
+        <Stat label="Per referral" value={formatUsd(perReferral)} />
+        <Stat label="Up to" value={formatUsd(perReferral * BigInt(p.slots))} />
+      </div>
+      <div className="relative opacity-70">
+        <SlotBar used={0} total={p.slots} tier={p.tier} />
+      </div>
+    </Link>
+  );
+}
+
+/**
+ * Swipe (or use the arrows) between owned packages, then the tiers not bought yet (each opens
+ * checkout), so the section is never empty (owner's request, Dec 2026). The last card buys another
+ * one. Like the app's Home.
+ */
+export function PackageSlider({ packages, available = [] }: { packages: OwnedPackage[]; available?: CatalogItem[] }) {
   const track = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
-  const count = packages.length + 1;
+  const count = packages.length + available.length + 1;
   const step = () => {
     const el = track.current;
     const first = el?.firstElementChild as HTMLElement | null;
@@ -123,6 +160,9 @@ export function PackageSlider({ packages }: { packages: OwnedPackage[] }) {
       >
         {packages.map((p) => (
           <OwnedPackageCard key={p.id} p={p} className="w-[82%] shrink-0 snap-start sm:w-[360px]" />
+        ))}
+        {available.map((p) => (
+          <BuyPackageCard key={p.tier} p={p} className="w-[82%] shrink-0 snap-start sm:w-[360px]" />
         ))}
         <Link
           href="/packages"

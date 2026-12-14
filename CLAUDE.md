@@ -92,7 +92,7 @@ Always run `npm run typecheck` and the tests before saying a task is done. For E
 - No code at sign-up: a new member can use the app right away.
 - **Email confirmation:** a 6-digit code is emailed to confirm the address. Until it is confirmed the member can deposit and buy packages, but **cannot withdraw**.
 - **Forgot password:** a 6-digit code is emailed, valid 15 minutes, cancelled after 5 wrong tries, rate limited. The screen always says "If this email is registered, we sent a code". After a reset the member is logged out on all devices.
-- Emails are sent with **Brevo** (Dec 2026: works without owning a domain, using one verified sender address). **Test mode** (`EMAIL_PROVIDER="console"`, allowed live until Brevo is set up, Dec 2026): nothing is emailed. A logged-in member sees **their own** confirm code in a test-mode box. A password-reset code is **never shown publicly** (anyone could type another member's email): the apps tell the member to message support, and the admin sees it on the member's page (viewing is written to the audit log). On a developer's computer the reset code is also shown in the app.
+- Emails are sent with **Brevo** (Dec 2026: works without owning a domain, using one verified sender address). **There is no test mode** (owner's choice, Dec 2026): codes are always emailed and **never shown on screen** anywhere (apps, website or admin). The automatic tests send nothing; with sample data (no API) every code is `123456`.
 - A member gets an **inviter** only at sign-up: from the **invite code** entered on Create account (filled in by itself when they opened an invite link), or from the package link they signed up through (§4.5.2). It is set once at sign-up and **can never be changed**.
 - The invite code field is optional. A code that belongs to no member **blocks sign-up** until it is fixed or cleared, so nobody signs up thinking they were invited.
 - No self-invites: block the member's own link or code, and links or codes from accounts on the same device.
@@ -115,6 +115,7 @@ Always run `npm run typecheck` and the tests before saying a task is done. For E
 
 ### 4.4 Packages
 - Tiers: Bronze $1, Silver $5, Gold $10, Platinum $25, Diamond $50, Royal Diamond $100. Price, names, visibility, link reward % and slots are admin-editable per tier. A hidden tier disappears from the apps and the website (landing page included) and can’t be bought.
+- Home → **My packages** is never empty (owner's request, Dec 2026): after the member's own packages it shows every visible tier they don't own yet, dimmed with a **Buy** button that opens checkout.
 - Packages are paid **only from the wallet balance**. There is no card payment and no Stripe.
 - If the balance is too low, the API returns `INSUFFICIENT_BALANCE` with the missing amount, and the app shows **"Make a deposit"**.
 - A member can own several packages, but can buy a tier **again only when every package they own of that tier is full** (all slots used; owner's request, Dec 2026). Until then the apps show the package as **Active** with the Buy button off, and the API refuses with `PACKAGE_NOT_FULL` (`{ used, slots }`).
@@ -141,20 +142,21 @@ There are **two kinds of links**. The personal invite also has a **code** that c
 - Each package link has the **slots of its tier** (set per tier by the admin, 1–50, starting **5**). Each purchase through the link uses one slot. When all slots are used, **the link stops working**.
 - A tier's reward % and slots apply to **new purchases only**: each package keeps the % and slots it was bought with (`packages.rewardBp`, `packages.slots`), so a member's existing link never changes.
 - **New and existing members** can use a package link. For an existing member it does **not** change their inviter.
-- A new member who signs up through a package link gets the link owner as their inviter. If their first package is bought through that package link, the owner gets **only the package-link reward**, not the $0.05 as well (§4.5.1 pays nothing for that member).
+- A new member who signs up through a package link gets the link owner as their inviter. If their first package is bought through that package link, the owner gets **both** the package-link reward and the $0.05 invite reward (owner's choice, Dec 2026; it used to be only the link reward).
 - A member can never use their own package link (same account or device).
 - The reward and the slot use are written in the same database transaction as the purchase. Two buyers can never take the same last slot (row lock on the package link).
 - While the link owner is flagged, package-link rewards are held like invite rewards.
-- **Member code at checkout** (client request, Nov 2026; required since Dec 2026, see §4.4): typing a member's invite code at checkout counts as buying through their package link of **that tier**: the owner earns the package-link reward and one slot is used on their **oldest package of that tier with free slots**. Refused (and nothing is written) if the code is unknown (`INVITE_NOT_FOUND`), is the buyer's own (`SELF_INVITE`), or the owner has no package of that tier with free slots (`NO_FREE_SLOTS`). It never changes the buyer's inviter. If the code owner is also the buyer's inviter and it is the buyer's first package, the owner gets only the package-link reward (same rule as above).
+- **Member code at checkout** (client request, Nov 2026; required since Dec 2026, see §4.4): typing a member's invite code at checkout counts as buying through their package link of **that tier**: the owner earns the package-link reward and one slot is used on their **oldest package of that tier with free slots**. Refused (and nothing is written) if the code is unknown (`INVITE_NOT_FOUND`), is the buyer's own (`SELF_INVITE`), or the owner has no package of that tier with free slots (`NO_FREE_SLOTS`). It never changes the buyer's inviter. If the code owner is also the buyer's inviter and it is the buyer's first package, the owner gets both rewards (same rule as above).
 
 ### 4.6 Daily reward
-- For each week the admin sets a **weekly total** (e.g. $0.10) that applies to everyone, not per package. It is split evenly into the 7 days (÷ 7, **4 decimals**, e.g. $0.0143), and the admin can then **change each day (Mon–Sun) on its own** (owner's request, Dec 2026); the weekly total is then the sum of the 7 days.
+- For each week the admin sets a **weekly total** (e.g. $0.10) that applies to everyone, not per package. It is split evenly into the 7 days (÷ 7, **4 decimals**, e.g. $0.0143), and the admin can then **change each day (Day 1 – Day 7) on its own** (owner's request, Dec 2026); the weekly total is then the sum of the 7 days.
 - The admin saves the days for **this week** (applies at once) or **next week**. A week's amounts carry on to the following weeks until new ones are set (`weekly_rewards.dayAmounts`; old rows without days pay total ÷ 7).
+- **Days are Day 1 … Day 7, not weekdays** (owner's choice, Dec 2026). Each member has their own 7-day cycle: **Day 1 is the day they signed up** (Somalia time), the next day is Day 2, and after Day 7 a new cycle starts at Day 1. A day pays the amount set for that day number in the admin's amounts for the current calendar week.
 - A claim pays **that day's** amount, also a missed day claimed later under `CLAIM_UNTIL_WEEK_END`.
 - **Every member can claim**, with or without a package (owner's choice, Dec 2026; it used to need an active package). One claim per member per calendar day (unique key).
-- Missed-day rule (admin setting): `LOSE` (the day is gone) or `CLAIM_UNTIL_WEEK_END` (the apps show missed days of this week that can still be claimed; the member taps one to claim it).
+- Missed-day rule (admin setting): `LOSE` (the day is gone) or `CLAIM_UNTIL_WEEK_END` (the apps show missed days of the member's current 7-day cycle that can still be claimed; the member taps one to claim it).
 - The admin can **switch the daily reward off**: the apps hide it and claims are refused.
-- A new 7-day cycle starts automatically each week.
+- A new 7-day cycle starts automatically after each member's Day 7.
 
 ### 4.7 Withdrawals (money out)
 - Paid to the member's chosen number on one of the **withdraw methods** the admin manages (add, rename, turn off, reorder; starts with Zaad, EVC Plus, eDahab, Sahal; client request Dec 2026). A method that is turned off can't be chosen, and withdrawals to it are refused (`METHOD_OFF`) until the member picks another one.
@@ -168,7 +170,7 @@ There are **two kinds of links**. The personal invite also has a **code** that c
 ### 4.8 Leaderboard
 - Ranks members by **how many people joined from their link**, and shows the money earned from invites.
 - Periods: **today**, this week, this month, all time (client request, Dec 2026). The admin chooses which periods show, the list size and whether flagged accounts are hidden, and can **switch the leaderboard off** (the apps hide it and the rank).
-- Members can show a nickname instead of their real name.
+- Names show as **first name + last initial** (e.g. "Ahmed M."). There are no nicknames (removed Dec 2026, owner's choice).
 - No prizes or bonuses.
 
 ### 4.9 Notifications
@@ -198,7 +200,7 @@ Pages: Dashboard, Users, User detail, Referral tree, Packages, Purchases, Deposi
 - HTTPS only. Hash passwords with argon2. Encrypt secrets.
 - Rate limit login, sign-up, deposit submit and withdrawal endpoints.
 - Validate every input with Zod, both at the API edge and in the app before sending.
-- Never log tokens, passwords, PINs or full account numbers.
+- Never log tokens, passwords, PINs or full account numbers. Members see their own withdrawal number in full, and admins see it in full (owner's choice, Dec 2026); a payer's deposit account stays shortened in the admin lists.
 - Back up the database every day automatically.
 
 ## 7. Design system (match the approved design)

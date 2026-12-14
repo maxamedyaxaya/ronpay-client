@@ -27,5 +27,5 @@ export const TIER_BG: Record<TierKey, string> = {
   royal: 'bg-tier-royal',
 };
 
-/** Short day names, Monday first (the daily reward week runs Mon–Sun, CLAUDE.md §4.6). */
-export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+/** The daily reward's 7 days. Each member's Day 1 is the day they signed up (CLAUDE.md §4.6). */
+export const WEEKDAYS = ['Day 1', 'Day 2', 'Day 3', 'Day 4', 'Day 5', 'Day 6', 'Day 7'] as const;

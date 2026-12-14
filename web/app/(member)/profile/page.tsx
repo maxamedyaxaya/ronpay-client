@@ -3,7 +3,6 @@
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
 import { ChevronRight, ExternalLink, LogOut } from 'lucide-react';
 
 import { EmailBanner } from '@/components/EmailBanner';
@@ -77,12 +76,9 @@ function ToggleRow({ title, subtitle, value, onChange, divider = true }: { title
 
 // Same as the app's Profile tab (docs/RoonPay-UI-Design-v1.1.pdf, page 14).
 export default function ProfilePage() {
-  const router = useRouter();
   const p = useProfile().data;
   const config = useConfig().data;
   const settings = config?.settings;
-  // Hidden while the admin has the leaderboard switched off.
-  const leaderboardOn = config?.features.leaderboard ?? true;
   const update = useUpdateProfile();
   const signOut = useAuth((a) => a.signOut);
   const [busy, setBusy] = useState(false);
@@ -112,24 +108,14 @@ export default function ProfilePage() {
       <EmailBanner />
 
       <Group title="Account & security">
-        <Row title="Personal details" subtitle={p?.nickname ? `Nickname: ${p.nickname}` : undefined} href="/profile/details" />
+        <Row title="Personal details" href="/profile/details" />
         <Row title="Withdrawal number" subtitle={p ? (p.withdrawNumber ? `${p.withdrawMethod} · ${p.withdrawNumber}` : 'Not added yet') : undefined} href="/profile/withdraw-number" />
         <Row title="Transaction PIN" subtitle={p ? (p.hasPin ? 'Asked before every withdrawal' : 'Not set yet') : undefined} href="/profile/pin" />
         <Row title="Log out of all devices" onClick={busy ? undefined : () => void logOutAll()} divider={false} />
       </Group>
 
       <Group title="Preferences">
-        <ToggleRow title="Push notifications" subtitle="Money events always notify" value={p?.pushEnabled ?? true} onChange={(v) => update.mutate({ pushEnabled: v })} divider={leaderboardOn} />
-        {leaderboardOn ? (
-        <ToggleRow
-          title="Use nickname on leaderboard"
-          subtitle="Hide your real name"
-          value={p?.useNickname ?? false}
-          // No nickname yet: choose one in Personal details first.
-          onChange={(v) => (v && !p?.nickname ? router.push('/profile/details') : update.mutate({ useNickname: v }))}
-          divider={false}
-        />
-        ) : null}
+        <ToggleRow title="Push notifications" subtitle="Money events always notify" value={p?.pushEnabled ?? true} onChange={(v) => update.mutate({ pushEnabled: v })} divider={false} />
       </Group>
 
       <Group title="Help">

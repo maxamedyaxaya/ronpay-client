@@ -31,7 +31,7 @@ const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000);
 
 const MISSED = [
   { key: 'LOSE', title: 'Day is lost', note: 'The missed day is gone. Members must open the app daily.' },
-  { key: 'CLAIM_UNTIL_WEEK_END', title: 'Claim until week ends', note: 'Missed days can still be claimed before the 7-day cycle ends.' },
+  { key: 'CLAIM_UNTIL_WEEK_END', title: 'Claim until the 7 days end', note: 'Missed days can still be claimed before the member’s 7-day cycle ends.' },
 ] as const;
 
 /** A selectable option card (title + short note), like the design's missed-day choice. */
@@ -117,7 +117,6 @@ function Daily({ s }: { s: Settings }) {
     if (u.every((x) => x !== null)) setTotal(plain(sum(u as bigint[])));
   };
 
-  const weekStart = addDays(monday, week === 'next' ? 7 : 0);
   const evenSplit = () => {
     const t = toUnits(total);
     if (t !== null) setDays(Array<string>(7).fill(plain(dailyOf(t))));
@@ -160,8 +159,7 @@ function Daily({ s }: { s: Settings }) {
               key={name}
               className={cn('flex h-14 items-center gap-3 rounded-2xl border bg-bg pl-4 pr-2 focus-within:border-primary', units[i] === null ? 'border-danger' : 'border-border')}
             >
-              <span className="w-10 text-[13px] font-semibold">{name}</span>
-              <span className="flex-1 text-xs text-muted">{shortDate(addDays(weekStart, i).toISOString())}</span>
+              <span className="flex-1 text-[13px] font-semibold">{name}</span>
               <span className="text-sm text-muted">$</span>
               <input
                 inputMode="decimal"
@@ -181,7 +179,7 @@ function Daily({ s }: { s: Settings }) {
           </button>
         </div>
         <p className="text-xs text-muted">
-          Every member can claim that day’s amount once, with or without a package. Amounts keep 4 decimals here; members see 2. They carry on to the next weeks until you set new ones.
+          Each member’s Day 1 is the day they signed up; after Day 7 a new cycle starts. Every member can claim once a day, with or without a package. Amounts keep 4 decimals here; members see 2. They carry on to the next weeks until you set new ones.
         </p>
       </section>
 

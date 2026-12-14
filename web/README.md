@@ -11,8 +11,8 @@ RoomPay code (`RPAY23` in the sample data), or the package link the member came 
 
 Until the API exists it runs on a pretend server in `lib/api/mock` that lives in the browser.
 **A full page reload resets the sample data and logs you out.** Moving around with the links
-keeps everything. Yellow "Test mode" boxes (only outside production) show email codes and let
-you approve deposits or pay withdrawals as the admin.
+keeps everything. Email codes are always `123456` with sample data. Yellow
+"Test mode" boxes (only outside production) let you approve deposits or pay withdrawals as the admin.
 
 Test logins (password `Demo1234`, transaction PIN `1234`):
 

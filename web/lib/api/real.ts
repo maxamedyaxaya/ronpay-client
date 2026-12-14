@@ -189,11 +189,3 @@ export const confirmEmail = async (code: string) => void (await call('/auth/conf
 export const getMyInviteCode = async () => (await call<{ code: string }>('/me/invite-code')).code;
 export const getCodeOwner = (code: string, tier: TierKey) => call<CodeOwner>(`/code-owner?code=${q(code)}&tier=${tier}`);
 export const resetPin = async (password: string, newPin: string) => void (await call('/auth/reset-pin', { body: { password, newPin } }));
-/** Development only: the code the API "emailed" in console mode (null in production). */
-export async function devGetCode(purpose: 'confirm' | 'reset', email?: string): Promise<string | null> {
-  try {
-    return (await call<{ code: string | null }>(`/dev/code?purpose=${purpose}${email ? `&email=${q(email)}` : ''}`)).code;
-  } catch {
-    return null;
-  }
-}

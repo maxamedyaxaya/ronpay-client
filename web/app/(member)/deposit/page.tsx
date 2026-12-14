@@ -7,6 +7,7 @@ import { Button, Card, CopyRow, Field, Notice, PageTitle, QueryView, TextInput }
 import { isApiError, type DepositAccounts } from '@/lib/api';
 import { useConfig, useIdempotencyKey, useSubmitDeposit } from '@/lib/api/hooks';
 import { formatUsd, parseUsd } from '@/lib/money';
+import { phonePlaceholder } from '@/lib/labels';
 
 type MethodKey = `mobile:${string}` | `bank:${string}`;
 
@@ -121,7 +122,7 @@ function Body({ accounts, minimum, note }: { accounts: DepositAccounts; minimum:
           inputMode={kind === 'mobile' ? 'tel' : 'text'}
           value={payer}
           onChange={(e) => setPayer(e.target.value)}
-          placeholder={kind === 'mobile' ? '063 000 0000' : 'e.g. Maxamed Yaxaye'}
+          placeholder={kind === 'mobile' ? phonePlaceholder(m.name) : 'e.g. Maxamed Yaxaye'}
           error={errors.payer}
         />
       </div>

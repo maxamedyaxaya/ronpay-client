@@ -7,6 +7,7 @@ import { Button, ButtonLink, Field, Notice, PageTitle, QueryView, TextInput } fr
 import type { Config, MobileMethod, Profile } from '@/lib/api';
 import { both, useConfig, useProfile, useSetWithdrawNumber } from '@/lib/api/hooks';
 import { pinErrorText } from '@/lib/pin-errors';
+import { phonePlaceholder } from '@/lib/labels';
 
 /**
  * Where withdrawals are sent (CLAUDE.md §4.7: mobile money, the member's chosen number).
@@ -99,7 +100,7 @@ function Form({ profile, config }: { profile: Profile; config: Config }) {
         autoComplete="tel"
         value={number}
         onChange={(e) => setNumber(e.target.value)}
-        placeholder="e.g. 063 412 7781"
+        placeholder={phonePlaceholder(methods.find((x) => x.key === method)?.name)}
         maxLength={20}
         hint="Use the number registered with this mobile money service, in your name."
         error={errors.number}

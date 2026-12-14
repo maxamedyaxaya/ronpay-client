@@ -7,10 +7,11 @@ import { Check, DollarSign, Gift, Hexagon, Plus, ReceiptText, UserCheck, UserPlu
 
 import { EmailBanner } from '@/components/EmailBanner';
 import { PackageSlider } from '@/components/PackageCards';
+import { PosterCarousel } from '@/components/PosterCarousel';
 import { InviteActions } from '@/components/Share';
 import { TxRow } from '@/components/TxRow';
 import { Button, ButtonLink, Card, CopyRow, HexBadge, Notice, QueryView, SectionTitle, StatBox } from '@/components/ui';
-import { isApiError, type Config, type Home, type Poster } from '@/lib/api';
+import { isApiError, type Config, type Home } from '@/lib/api';
 import { both, useClaimDaily, useConfig, useHome, useIdempotencyKey, useMyInviteCode } from '@/lib/api/hooks';
 import { cn } from '@/lib/cn';
 import { DAYS_SHORT } from '@/lib/labels';
@@ -50,7 +51,7 @@ function HomeBody({ d, config }: { d: Home; config: Config }) {
 
       <EmailBanner />
       <BalanceCard d={d} />
-      {d.posters.length > 0 ? <Posters posters={d.posters} /> : null}
+      <PosterCarousel posters={d.posters} />
 
       <div className="grid grid-cols-2 gap-3">
         <StatBox label="Total packages" value={d.stats.packages} icon={Hexagon} tone="blue" />
@@ -64,7 +65,7 @@ function HomeBody({ d, config }: { d: Home; config: Config }) {
 
       <SectionTitle title="My packages" note={`${d.packages.length} active`} href="/packages" />
       {/* Swipe between packages, like the app's Home. */}
-      <PackageSlider packages={d.packages} />
+      <PackageSlider packages={d.packages} available={config.catalog.filter((t) => !d.packages.some((p) => p.tier === t.tier))} />
 
       <Card className="flex flex-col gap-3 p-4">
         <div className="flex items-center justify-between">
@@ -99,7 +100,7 @@ function HomeBody({ d, config }: { d: Home; config: Config }) {
 
 const HIDDEN = '••••';
 
-/** Blue → violet card, like the app. */
+/** Blue → violet card, like the app: the same height as the Wallet card (one line under the balance). */
 function BalanceCard({ d }: { d: Home }) {
   const [hidden, setHidden] = useState(false);
   const show = (v: bigint) => (hidden ? HIDDEN : formatUsd(v));
@@ -109,25 +110,15 @@ function BalanceCard({ d }: { d: Home }) {
       <div className="relative">
         <div className="flex items-center justify-between">
           <p className="text-sm font-medium text-white/90">Available balance</p>
-          <button type="button" onClick={() => setHidden((h) => !h)} className="min-h-touch rounded-xl bg-white/15 px-3.5 text-[13px] font-semibold text-white hover:bg-white/25">
-            {hidden ? 'Show' : 'Hide'}
+          <button type="button" onClick={() => setHidden((h) => !h)} className="-my-2 min-h-touch px-1 text-xs font-semibold text-white">
+            <span className="rounded-lg bg-white/15 px-3 py-1 hover:bg-white/25">{hidden ? 'Show' : 'Hide'}</span>
           </button>
         </div>
         <p className="mt-1 flex items-end gap-1.5">
-          <span className="text-[44px] font-extrabold leading-[52px] text-white">{show(d.wallet.available)}</span>
+          <span className="text-[40px] font-extrabold leading-[48px] text-white">{show(d.wallet.available)}</span>
           <span className="mb-2 text-sm font-semibold text-white/85">USD</span>
         </p>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          {[
-            { label: 'Total earned', value: d.wallet.totalEarned },
-            { label: 'Pending deposits', value: d.wallet.pendingDeposits },
-          ].map((i) => (
-            <div key={i.label} className="rounded-2xl bg-bg/25 px-3.5 py-3">
-              <p className="text-xs text-white/85">{i.label}</p>
-              <p className="mt-1 text-[17px] font-bold text-white">{show(i.value)}</p>
-            </div>
-          ))}
-        </div>
+        <p className="text-xs text-white/80">Total earned {show(d.wallet.totalEarned)}</p>
         <div className="mt-5 grid grid-cols-2 gap-3">
           <ButtonLink href="/deposit" variant="light" icon={Plus}>
             Deposit
@@ -138,29 +129,6 @@ function BalanceCard({ d }: { d: Home }) {
         </div>
       </div>
     </section>
-  );
-}
-
-/** The admin's posters (CLAUDE.md §4.10): a swipeable row, each may link somewhere. */
-function Posters({ posters }: { posters: Poster[] }) {
-  return (
-    <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6" aria-label="News from RoomPay">
-      {posters.map((p) => {
-        // eslint-disable-next-line @next/next/no-img-element -- admin uploads come from S3 storage later
-        const img = <img src={p.imageUrl} alt={p.title} className="aspect-[2/1] w-full rounded-3xl object-cover" />;
-        const box = 'w-[85%] shrink-0 snap-start sm:w-[70%]';
-        if (!p.link) return <div key={p.id} className={box}>{img}</div>;
-        return p.link.startsWith('/') ? (
-          <Link key={p.id} href={p.link} className={box}>
-            {img}
-          </Link>
-        ) : (
-          <a key={p.id} href={p.link} target="_blank" rel="noopener noreferrer" className={box}>
-            {img}
-          </a>
-        );
-      })}
-    </div>
   );
 }
 
@@ -177,7 +145,7 @@ function DailyReward({ d }: { d: Home }) {
         </span>
         <div className="flex-1">
           <h2 className="text-[17px] font-bold">Daily reward</h2>
-          <p className="text-[13px] text-muted">This week’s reward · {formatUsd(r.weeklyTotal)}</p>
+          <p className="text-[13px] text-muted">7-day reward · {formatUsd(r.weeklyTotal)}</p>
         </div>
         <p className="text-sm font-bold">Day {r.todayIndex + 1} / 7</p>
       </div>
@@ -216,7 +184,7 @@ function DailyReward({ d }: { d: Home }) {
       </ol>
       {r.missedClaimable.length > 0 ? (
         <p className="text-center text-xs text-gold">
-          {r.missedClaimable.length === 1 ? 'You missed 1 day this week. Click it to claim it.' : `You missed ${r.missedClaimable.length} days this week. Click a day to claim it.`}
+          {r.missedClaimable.length === 1 ? 'You missed 1 day. Click it to claim it.' : `You missed ${r.missedClaimable.length} days. Click a day to claim it.`}
         </p>
       ) : null}
       <Button

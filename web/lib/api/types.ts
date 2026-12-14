@@ -63,8 +63,6 @@ export type Config = {
   leaderboardPeriods: LeaderPeriod[];
   /** The member website; invite links point here (sent by the API since Dec 2026). */
   siteUrl?: string;
-  /** True while no email service is connected: codes are shown in test-mode boxes instead. */
-  testMode?: boolean;
 };
 
 export type Profile = {
@@ -72,9 +70,6 @@ export type Profile = {
   initials: string;
   email: string;
   emailConfirmed: boolean;
-  /** Shown on the leaderboard instead of the real name when `useNickname` is on (CLAUDE.md §4.8). */
-  nickname: string | null;
-  useNickname: boolean;
   pushEnabled: boolean;
   /** Mobile money name, e.g. "Zaad". Both null until the member adds a withdrawal number. */
   withdrawMethod: string | null;
@@ -83,7 +78,7 @@ export type Profile = {
   hasPin: boolean;
 };
 
-export type ProfileUpdate = Partial<Pick<Profile, 'name' | 'nickname' | 'useNickname' | 'pushEnabled'>>;
+export type ProfileUpdate = Partial<Pick<Profile, 'name' | 'pushEnabled'>>;
 
 export type WithdrawNumberRequest = { method: MobileMethod; number: string; pin: string };
 

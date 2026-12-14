@@ -41,7 +41,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const delay = () => sleep(300 + Math.floor(Math.random() * 300));
 const normalEmail = (email: string) => email.trim().toLowerCase();
 const randomToken = () => `${Date.now().toString(36)}.${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
-const sixDigits = () => String(Math.floor(100000 + Math.random() * 900000));
+/** Sample data sends no email, so its codes are always 123456 (README). The real API emails random codes. */
+const sixDigits = () => '123456';
 
 function initialsOf(name: string) {
   const parts = name.trim().split(/\s+/);
@@ -219,19 +220,6 @@ export async function resetPin(password: string, newPin: string): Promise<void> 
   const p = account.data.profile;
   Object.assign(p, { pin: newPin, pinTries: 0, pinLockedUntil: null });
   account.data.notifications.unshift({ id: account.data.nextId('n'), kind: 'pinChanged', values: {}, at: new Date(), unread: true });
-}
-
-/**
- * Development only: the last code the pretend server "emailed", so it can be shown on screen while
- * testing. Always null in a release build. The real API has no such endpoint.
- */
-export async function devGetCode(purpose: 'confirm' | 'reset', email?: string): Promise<string | null> {
-  if (!(process.env.NODE_ENV !== "production")) return null;
-  await sleep(100);
-  const account = purpose === 'confirm' ? current() : accounts.find((x) => x.email === normalEmail(email ?? ''));
-  const code = purpose === 'confirm' ? account?.emailCode : account?.resetCode;
-  if (!code || Date.now() > code.expires) return null;
-  return code.code;
 }
 
 export async function getMyInviteCode(): Promise<string> {

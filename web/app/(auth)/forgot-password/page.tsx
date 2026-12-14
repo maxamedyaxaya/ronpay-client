@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
 import { Lock, Mail } from 'lucide-react';
 
-import { AuthTitle, CodeInput, DevCodeBox, codeErrorText } from '@/components/AuthParts';
+import { AuthTitle, CodeInput, codeErrorText } from '@/components/AuthParts';
 import { Button, Notice, TextInput } from '@/components/ui';
 import { authApi, isApiError } from '@/lib/api';
 import { useQueryParam } from '@/lib/useQueryParam';
@@ -58,7 +58,6 @@ export default function ForgotPasswordPage() {
         <>
           <Notice title={`If this email is registered, we sent a code to ${sentTo}. It is valid for 15 minutes.`} />
           <CodeInput value={code} onChange={setCode} error={errors.code} />
-          <DevCodeBox purpose="reset" email={sentTo} version={request.submittedAt} />
           <TextInput
             label="New password"
             icon={Lock}

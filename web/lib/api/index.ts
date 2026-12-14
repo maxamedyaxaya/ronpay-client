@@ -56,8 +56,6 @@ export const authApi = {
   getMyInviteCode: mockAuth.getMyInviteCode,
   getCodeOwner: mockAuth.getCodeOwner,
   resetPin: mockAuth.resetPin,
-  /** Development only: last code the pretend server "emailed" (null in production builds). */
-  devGetCode: mockAuth.devGetCode,
 };
 
 export * from './errors';

@@ -9,6 +9,18 @@
     color: theme(colors.ink);
     font-family: theme(fontFamily.sans);
   }
+  html {
+    /* Stop phone browsers from enlarging text by themselves. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  /* On phones everything is drawn at 90%, so the website feels like the app instead of oversized
+     (owner's request, Dec 2026). Pages still fill the whole screen width. */
+  @media (max-width: 480px) {
+    html {
+      zoom: 0.9;
+    }
+  }
   ::selection {
     background: theme(colors.primary / 40%);
   }

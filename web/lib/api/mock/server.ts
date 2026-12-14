@@ -248,16 +248,6 @@ export async function updateProfile(update: ProfileUpdate): Promise<Profile> {
     p.name = name;
     p.initials = initialsOf(name);
   }
-  if (update.nickname !== undefined) {
-    const nick = update.nickname?.trim() || null;
-    if (nick && (nick.length < 2 || nick.length > 20)) throw new ApiError('INVALID_INPUT', 'Nicknames have 2 to 20 characters');
-    p.nickname = nick;
-    if (!nick) p.useNickname = false;
-  }
-  if (update.useNickname !== undefined) {
-    if (update.useNickname && !p.nickname) throw new ApiError('INVALID_INPUT', 'Set a nickname first');
-    p.useNickname = update.useNickname;
-  }
   if (update.pushEnabled !== undefined) p.pushEnabled = update.pushEnabled;
   return profileOut();
 }
@@ -271,7 +261,7 @@ export async function setWithdrawNumber(req: WithdrawNumberRequest): Promise<Pro
   if (!method || digits.length < 7 || digits.length > 15) throw new ApiError('INVALID_INPUT', 'Enter a valid number');
   db.profile.withdrawMethod = method.name;
   db.profile.withdrawNumber = req.number.trim().replace(/\s+/g, ' ');
-  notify({ kind: 'withdrawNumberChanged', values: { method: method.name, number: `••• ${digits.slice(-4)}` } });
+  notify({ kind: 'withdrawNumberChanged', values: { method: method.name, number: db.profile.withdrawNumber ?? digits } });
   return profileOut();
 }
 
@@ -476,10 +466,9 @@ export function requestWithdrawal(req: WithdrawRequest, idempotencyKey: string):
     const now = new Date();
     const id = db.nextId('w');
     const method = db.profile.withdrawMethod;
-    const last4 = db.profile.withdrawNumber.replace(/\D/g, '').slice(-4);
     const fee = withdrawFee(req.amount, db.withdraw.feePercent);
     const receive = req.amount - fee;
-    db.withdrawals.push({ id, method, number: `••• ${last4}`, amount: req.amount, fee, status: 'PENDING', at: now });
+    db.withdrawals.push({ id, method, number: db.profile.withdrawNumber, amount: req.amount, fee, status: 'PENDING', at: now });
     db.ledger.push({ id: db.nextId('l'), type: 'WITHDRAWAL', amount: -req.amount, at: now, refId: id });
     notify({ kind: 'withdrawalRequested', values: { method, receive: formatUsd(receive) }, amount: req.amount });
     return { id, fee, receive };

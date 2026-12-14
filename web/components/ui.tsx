@@ -15,7 +15,7 @@ import {
 } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Copy, FlaskConical, Info, Loader2, X, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Copy, Eye, EyeOff, FlaskConical, Info, Loader2, X, type LucideIcon } from 'lucide-react';
 
 import { cn } from '@/lib/cn';
 import { errorText } from '@/lib/errors';
@@ -416,9 +416,13 @@ export function TextInput({
   prefix,
   mono,
   className,
+  type,
   ...rest
 }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode; error?: string; icon?: LucideIcon; prefix?: string; mono?: boolean }) {
   const id = useId();
+  // Passwords and PINs get a show/hide button (owner's request, Dec 2026).
+  const secret = type === 'password';
+  const [shown, setShown] = useState(false);
   return (
     <Field label={label} hint={hint} error={error} htmlFor={id}>
       <div className="relative">
@@ -427,9 +431,21 @@ export function TextInput({
         <input
           id={id}
           {...rest}
+          type={secret && shown ? 'text' : type}
           aria-invalid={!!error || undefined}
-          className={cn(inputBox, 'h-12', error ? 'border-danger' : 'border-border', (Icon || prefix) && 'pl-11', prefix && !Icon && 'pl-8', mono && 'font-mono tracking-wider', className)}
+          className={cn(inputBox, 'h-12', error ? 'border-danger' : 'border-border', (Icon || prefix) && 'pl-11', prefix && !Icon && 'pl-8', mono && 'font-mono tracking-wider', secret && 'pr-12', className)}
         />
+        {secret ? (
+          <button
+            type="button"
+            onClick={() => setShown((s) => !s)}
+            aria-label={shown ? 'Hide password' : 'Show password'}
+            aria-pressed={shown}
+            className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-2xl text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-blue"
+          >
+            {shown ? <EyeOff className="size-[18px]" aria-hidden /> : <Eye className="size-[18px]" aria-hidden />}
+          </button>
+        ) : null}
       </div>
     </Field>
   );

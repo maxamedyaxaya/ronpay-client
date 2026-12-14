@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { CodeInput, DevCodeBox, codeErrorText } from '@/components/AuthParts';
+import { CodeInput, codeErrorText } from '@/components/AuthParts';
 import { Button, ButtonLink, Notice, PageTitle } from '@/components/ui';
 import { authApi, isApiError } from '@/lib/api';
 import { useProfile } from '@/lib/api/hooks';
@@ -71,7 +71,6 @@ export default function ConfirmEmailPage() {
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <PageTitle title="Confirm your email" note={`We sent a 6-digit code to ${profile?.email ?? 'your email'}. Enter it below.`} back="/profile" />
       <CodeInput value={code} onChange={setCode} error={error} />
-      <DevCodeBox purpose="confirm" version={resend.submittedAt} />
       {resent ? <Notice title="A new code is on its way." /> : null}
       <Button type="submit" full loading={confirm.isPending}>
         Confirm email

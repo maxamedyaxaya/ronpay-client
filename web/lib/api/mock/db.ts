@@ -167,8 +167,6 @@ export type NewProfile = { name: string; initials: string; email: string };
 
 export type ProfileRow = NewProfile & {
   emailConfirmed: boolean;
-  nickname: string | null;
-  useNickname: boolean;
   pushEnabled: boolean;
   withdrawMethod: string | null;
   withdrawNumber: string | null;
@@ -184,8 +182,6 @@ export type ReportRow = { id: string; kind: 'deposit' | 'withdrawal'; reference?
 /** Builds one member's data. No profile = the demo member with the sample history. */
 const newMemberDefaults = {
   emailConfirmed: false,
-  nickname: null,
-  useNickname: false,
   pushEnabled: true,
   withdrawMethod: null,
   withdrawNumber: null,
@@ -250,9 +246,9 @@ export function seed(newMember?: NewProfile) {
   ];
 
   const withdrawals: WithdrawalRow[] = !demo ? [] : [
-    { id: 'w1', method: 'Zaad', number: '063 ••• 7781', amount: usd(10), fee: 0n, status: 'PAID', payoutRef: 'TX123', at: ago(12, 16, 40) },
+    { id: 'w1', method: 'Zaad', number: '063 412 7781', amount: usd(10), fee: 0n, status: 'PAID', payoutRef: 'TX123', at: ago(12, 16, 40) },
     // Chosen so the ledger adds up to the brief's sample balance of $12.30 (plus any daily rewards this week).
-    { id: 'w2', method: 'Zaad', number: '063 ••• 7781', amount: 422500n, fee: 0n, status: 'PAID', payoutRef: 'TX131', at: ago(7, 12, 0) },
+    { id: 'w2', method: 'Zaad', number: '063 412 7781', amount: 422500n, fee: 0n, status: 'PAID', payoutRef: 'TX131', at: ago(7, 12, 0) },
   ];
 
   const ledger: LedgerEntry[] = [];
@@ -282,7 +278,7 @@ export function seed(newMember?: NewProfile) {
     { id: 'n2', kind: 'dailyReady', values: {}, amount: dailyAmount, at: ago(0, 9, 0), unread: true },
     { id: 'n3', kind: 'slotsLow', values: { count: 2 }, tier: 'gold', at: ago(5, 14, 31), unread: false },
     { id: 'n4', kind: 'linkSale', values: { name: 'Hodan' }, amount: linkReward('gold'), tier: 'gold', at: ago(5, 14, 31), unread: false },
-    { id: 'n5', kind: 'withdrawalPaid', values: { number: '063 ••• 7781', ref: 'TX123' }, amount: usd(10), at: ago(12, 16, 40), unread: false },
+    { id: 'n5', kind: 'withdrawalPaid', values: { number: '063 412 7781', ref: 'TX123' }, amount: usd(10), at: ago(12, 16, 40), unread: false },
     { id: 'n6', kind: 'packageActive', values: {}, tier: 'gold', at: ago(19, 13, 10), unread: false },
   ];
 
