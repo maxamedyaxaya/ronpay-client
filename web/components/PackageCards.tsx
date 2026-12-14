@@ -102,25 +102,29 @@ export function OwnedPackageCard({ p, className }: { p: OwnedPackage; className?
   );
 }
 
-/** A tier the member doesn't own yet: the same card, dimmed, with a Buy pill. Opens checkout. */
+/** A tier the member doesn't own yet: the same tier-coloured card, with a Buy pill. Opens checkout. */
 export function BuyPackageCard({ p, className }: { p: CatalogItem; className?: string }) {
   const perReferral = percentOf(p.price, p.rewardPercent);
   return (
     <Link
       href={`/checkout?tier=${p.tier}`}
       aria-label={`Buy ${TIER_NAMES[p.tier]} for ${formatUsd(p.price, { whole: true })}`}
-      className={cn('relative flex aspect-[1/0.58] min-h-44 flex-col justify-between overflow-hidden rounded-3xl border border-border bg-surface p-4 transition hover:border-muted/50', TIER_CLASS[p.tier].split(' ')[0], className)}
+      className={cn('pkg-shine relative flex aspect-[1/0.58] min-h-44 flex-col justify-between overflow-hidden rounded-3xl border bg-surface p-4 transition hover:brightness-110', TIER_CLASS[p.tier], className)}
     >
-      <Honeycomb className="-right-10 -top-6 h-28 w-48 opacity-50" />
-      <div className="relative flex items-center gap-3 opacity-70">
-        <HexBadge tier={p.tier} size={44} />
+      <span className="pkg-light pointer-events-none absolute inset-0" aria-hidden />
+      <Honeycomb className="-right-10 -top-6 h-28 w-48" />
+      <div className="relative flex items-center gap-3">
+        <span className="relative">
+          <span className="pkg-glow pointer-events-none absolute -inset-6 rounded-full" aria-hidden />
+          <HexBadge tier={p.tier} size={44} />
+        </span>
         <p className="flex-1 truncate text-xl font-extrabold">{TIER_NAMES[p.tier]}</p>
       </div>
       <span className="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-bold text-white">
         <Plus className="size-3.5" strokeWidth={2.6} aria-hidden />
         Buy
       </span>
-      <div className="relative flex items-end gap-4 opacity-70">
+      <div className="relative flex items-end gap-4">
         <div>
           <p className="text-[10px] font-medium uppercase tracking-wider text-muted">Price</p>
           <p className={cn('text-[22px] font-extrabold', TIER_TEXT[p.tier])}>{formatUsd(p.price, { whole: true })}</p>
@@ -128,9 +132,10 @@ export function BuyPackageCard({ p, className }: { p: CatalogItem; className?: s
         <Stat label="Per referral" value={formatUsd(perReferral)} />
         <Stat label="Up to" value={formatUsd(perReferral * BigInt(p.slots))} />
       </div>
-      <div className="relative opacity-70">
+      <div className="relative">
         <SlotBar used={0} total={p.slots} tier={p.tier} />
       </div>
+      <span className="pkg-line pointer-events-none absolute inset-x-0 bottom-0 h-0.5" aria-hidden />
     </Link>
   );
 }
@@ -253,7 +258,6 @@ export function PackageRow({
             {[
               { label: 'Per sale', value: formatUsd(perSale) },
               { label: 'Up to', value: formatUsd(perSale * BigInt(slots)) },
-              { label: 'Link reward', value: `${rewardPercent}%` },
             ].map((d) => (
               <span key={d.label} className="flex-1 rounded-xl border border-border bg-bg/60 px-3 py-2">
                 <span className="block truncate text-[10px] font-medium uppercase tracking-wider text-muted">{d.label}</span>
