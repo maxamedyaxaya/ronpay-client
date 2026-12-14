@@ -183,7 +183,7 @@ Pages: Dashboard, Users, User detail, Referral tree, Packages, Purchases, Deposi
 - Settings also hold the member-facing links: WhatsApp support number, WhatsApp group link, and **Follow us** links (Facebook, TikTok, Instagram, YouTube, X, Telegram; an empty link hides that network).
 - Login with **email + password only** (owner's choice, Dec 2026: no authenticator app or 2FA), rate-limited tries, session timeout, role-based staff permissions.
 - **Every admin action is written to `audit_log`** (who, what, when, before/after). Manual balance adjustments require a reason.
-- Accounts can be **flagged** automatically (many sign-ups from one link in minutes, shared device, self-invite attempt). While flagged, invite rewards are held and the account is hidden from the leaderboard.
+- Accounts can be **flagged** automatically (many sign-ups from one link in minutes, shared device). A **self-invite attempt is not flagged** (owner's choice, Dec 2026): it is only refused (§4.1). While flagged, invite rewards are held and the account is hidden from the leaderboard.
 
 ---
 
