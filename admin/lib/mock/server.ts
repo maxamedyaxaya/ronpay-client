@@ -238,7 +238,8 @@ export async function getMember(id: string): Promise<MemberDetail> {
     withdrawMethod: m.withdrawMethod,
     packages: ownedBy(id)
       .sort((a, b) => b.boughtAt.getTime() - a.boughtAt.getTime())
-      .map((p) => ({ id: p.id, tier: p.tier, price: p.price, boughtAt: iso(p.boughtAt), used: p.buyers.length, total: p.slots })),
+      // Sample data: a made-up link code, bought with the RoomPay code.
+      .map((p) => ({ id: p.id, tier: p.tier, price: p.price, boughtAt: iso(p.boughtAt), used: p.buyers.length, total: p.slots, code: `PK${p.id.replace(/\D/g, '').padStart(4, '0')}`, boughtWith: null })),
     team,
     ledger,
     security: { devices: m.devices, lastLogin: iso(m.lastLogin), sameDeviceAccounts: m.sameDevice, holdEnds: iso(holdEnds) },

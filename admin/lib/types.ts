@@ -60,7 +60,8 @@ export type MemberDetail = MemberRow & {
   withdrawn: bigint;
   locked: bigint;
   withdrawMethod: string | null;
-  packages: { id: string; tier: TierKey; price: bigint; boughtAt: string; used: number; total: number }[];
+  /** code: the package link's own code. boughtWith: whose code was used at checkout (null = the RoomPay code). */
+  packages: { id: string; tier: TierKey; price: bigint; boughtAt: string; used: number; total: number; code: string; boughtWith: { name: string; code: string } | null }[];
   team: { id: string; name: string; tier: TierKey | null; joinedAt: string; reward: bigint }[];
   ledger: LedgerEntry[];
   security: { devices: string[]; lastLogin: string; sameDeviceAccounts: number; holdEnds: string };

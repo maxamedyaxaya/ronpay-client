@@ -134,7 +134,22 @@ function Body({ m }: { m: MemberDetail }) {
                       <Tier tier={p.tier} />
                     </span>
                     <span className="w-20 font-bold tabular-nums">{formatUsd(p.price)}</span>
-                    <span className="flex-1 text-muted">Bought {shortDate(p.boughtAt)}</span>
+                    <span className="flex min-w-40 flex-1 flex-col">
+                      <span className="flex items-center gap-1.5">
+                        <span className="text-muted">Link code</span>
+                        <button
+                          type="button"
+                          onClick={() => void navigator.clipboard?.writeText(p.code)}
+                          title="Copy code"
+                          className="rounded-lg px-1.5 py-0.5 font-mono font-bold tracking-wider hover:bg-border"
+                        >
+                          {p.code}
+                        </button>
+                      </span>
+                      <span className="text-xs text-muted">
+                        Bought {shortDate(p.boughtAt)} with {p.boughtWith ? `${p.boughtWith.name}'s code ${p.boughtWith.code}` : 'the RoomPay code'}
+                      </span>
+                    </span>
                     <SlotBar used={p.used} total={p.total} />
                   </li>
                 ))}
