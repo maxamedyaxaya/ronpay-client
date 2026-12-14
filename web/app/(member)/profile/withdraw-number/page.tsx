@@ -58,7 +58,11 @@ function Form({ profile, config }: { profile: Profile; config: Config }) {
       { method, number, pin },
       {
         // Back to where the member came from (Withdraw or Profile), which shows the new number (owner's request, Dec 2026).
+        // The PIN is cleared first, so it's never filled in when the page is opened again.
         onSuccess: () => {
+          setPin('');
+          setErrors({});
+          save.reset();
           toast('Withdrawal number saved');
           if (window.history.length > 1) router.back();
           else router.push('/profile');
