@@ -168,7 +168,7 @@ There are **two kinds of links**. The personal invite also has a **code** that c
 - Withdrawals require the member's transaction PIN and a **confirmed email** (§4.1).
 
 ### 4.8 Leaderboard
-- Ranks members by **how many people joined from their link**, and shows the money earned from invites.
+- Ranks members by **how many invited friends bought a package**, i.e. how many invite rewards they were paid (owner's choice, Dec 2026; friends who only signed up don't count), and shows that invite money. Counted by when the reward was paid.
 - Periods: **today**, this week, this month, all time (client request, Dec 2026). The admin chooses which periods show, the list size and whether flagged accounts are hidden, and can **switch the leaderboard off** (the apps hide it and the rank).
 - Names show as **first name + last initial** (e.g. "Ahmed M."). There are no nicknames (removed Dec 2026, owner's choice).
 - No prizes or bonuses.

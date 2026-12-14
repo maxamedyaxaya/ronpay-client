@@ -21,7 +21,7 @@ const PERIODS: { key: LeaderPeriod; label: string }[] = [
   { key: 'all', label: 'All time' },
 ];
 
-// Ranked by friends who joined from the member's links, with money earned from invites (CLAUDE.md §4.8).
+// Ranked by invited friends who bought a package (one paid invite reward each), with that money (CLAUDE.md §4.8).
 // Only the periods the admin switched on are shown.
 export default function LeaderboardPage() {
   const config = useConfig();
@@ -52,7 +52,7 @@ function Periods({ shown }: { shown: typeof PERIODS }) {
   const initials = useProfile().data?.initials ?? '';
   return (
     <div className="flex flex-col gap-5">
-      <PageTitle title="Leaderboard" note="Ranked by friends invited from your link" />
+      <PageTitle title="Leaderboard" note="Ranked by invited friends who bought a package" />
       {shown.length > 1 ? <Segmented label="Period" value={current} onChange={setPeriod} options={shown} /> : null}
       <QueryView query={query}>{(b) => <Board board={b} initials={initials} />}</QueryView>
     </div>
