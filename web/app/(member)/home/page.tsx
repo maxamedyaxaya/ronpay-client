@@ -30,12 +30,12 @@ function HomeBody({ d, config }: { d: Home; config: Config }) {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex items-center gap-3">
-        <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-border text-[15px] font-bold text-blue" aria-hidden>
+        <span className="inline-flex size-10 items-center justify-center rounded-xl bg-border text-sm font-bold text-blue sm:size-12 sm:rounded-2xl sm:text-[15px]" aria-hidden>
           {d.member.initials}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] text-muted">Welcome</p>
-          <h1 className="truncate text-xl font-bold">{d.member.fullName}</h1>
+          <p className="text-xs text-muted sm:text-[13px]">Welcome</p>
+          <h1 className="truncate text-base font-bold sm:text-xl">{d.member.fullName}</h1>
         </div>
         {/* Contact admin on WhatsApp (support number from settings). Official logo asset, never redrawn (CLAUDE.md §7). */}
         <a
@@ -105,25 +105,25 @@ function BalanceCard({ d }: { d: Home }) {
   const [hidden, setHidden] = useState(false);
   const show = (v: bigint) => (hidden ? HIDDEN : formatUsd(v));
   return (
-    <section aria-label="Balance" className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-violet p-5 sm:p-6">
+    <section aria-label="Balance" className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-violet p-4 sm:p-6">
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-bg/30" aria-hidden />
       <div className="relative">
         <div className="flex items-center justify-between">
-          <p className="text-sm font-medium text-white/90">Available balance</p>
+          <p className="text-[13px] font-medium text-white/90 sm:text-sm">Available balance</p>
           <button type="button" onClick={() => setHidden((h) => !h)} className="-my-2 min-h-touch px-1 text-xs font-semibold text-white">
             <span className="rounded-lg bg-white/15 px-3 py-1 hover:bg-white/25">{hidden ? 'Show' : 'Hide'}</span>
           </button>
         </div>
         <p className="mt-1 flex items-end gap-1.5">
-          <span className="text-[40px] font-extrabold leading-[48px] text-white">{show(d.wallet.available)}</span>
-          <span className="mb-2 text-sm font-semibold text-white/85">USD</span>
+          <span className="text-[30px] font-extrabold leading-[38px] text-white sm:text-[40px] sm:leading-[48px]">{show(d.wallet.available)}</span>
+          <span className="mb-1.5 text-xs font-semibold text-white/85 sm:mb-2 sm:text-sm">USD</span>
         </p>
         <p className="text-xs text-white/80">Total earned {show(d.wallet.totalEarned)}</p>
-        <div className="mt-5 grid grid-cols-2 gap-3">
-          <ButtonLink href="/deposit" variant="light" icon={Plus}>
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:gap-3">
+          <ButtonLink href="/deposit" variant="light" icon={Plus} size="sm" className="sm:min-h-12 sm:text-[15px]">
             Deposit
           </ButtonLink>
-          <ButtonLink href="/wallet" variant="glass" icon={ReceiptText}>
+          <ButtonLink href="/wallet" variant="glass" icon={ReceiptText} size="sm" className="sm:min-h-12 sm:text-[15px]">
             History
           </ButtonLink>
         </div>
@@ -157,10 +157,14 @@ function DailyReward({ d }: { d: Home }) {
           const missed = r.missedClaimable.includes(i);
           const badge = (
             <>
-              <HexBadge variant={done ? 'filled' : today || missed ? 'outline' : 'empty'} size={34} className={done || today || missed ? 'fill-gold stroke-gold' : undefined}>
-                {done ? <Check className="size-4 text-bg" strokeWidth={3.2} aria-hidden /> : null}
-              </HexBadge>
-              <span className={cn('text-xs', done || today || missed ? 'font-semibold text-gold' : 'text-muted')}>{day}</span>
+              {/* A missed day that can still be collected gets a plus and a pulsing dot. */}
+              <span className="relative">
+                <HexBadge variant={done ? 'filled' : today || missed ? 'outline' : 'empty'} size={34} className={done || today || missed ? 'fill-gold stroke-gold' : undefined}>
+                  {done ? <Check className="size-4 text-bg" strokeWidth={3.2} aria-hidden /> : missed ? <Plus className="size-4 text-gold" strokeWidth={3} aria-hidden /> : null}
+                </HexBadge>
+                {missed ? <span className="absolute -right-0.5 -top-0.5 size-2.5 animate-pulse rounded-full border-2 border-surface bg-gold" aria-hidden /> : null}
+              </span>
+              <span className={cn('text-xs', done || today || missed ? 'font-semibold text-gold' : 'text-muted')}>{missed ? 'Collect' : day}</span>
             </>
           );
           return (
@@ -182,10 +186,25 @@ function DailyReward({ d }: { d: Home }) {
           );
         })}
       </ol>
+      {/* A missed day that can still be collected (admin rule, §4.6): a clear button for the first one. */}
       {r.missedClaimable.length > 0 ? (
-        <p className="text-center text-xs text-gold">
-          {r.missedClaimable.length === 1 ? 'You missed 1 day. Click it to claim it.' : `You missed ${r.missedClaimable.length} days. Click a day to claim it.`}
-        </p>
+        <button
+          type="button"
+          disabled={claim.isPending}
+          onClick={() => claim.mutate({ key: key.get(), day: r.missedClaimable[0] }, { onSuccess: key.renew })}
+          className="flex items-center gap-3 rounded-2xl border border-gold/40 bg-gold/10 px-3.5 py-2.5 text-left transition hover:bg-gold/15"
+        >
+          <Gift className="size-[18px] shrink-0 text-gold" aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13px] font-bold text-gold">
+              {r.missedClaimable.length === 1 ? 'You missed a day, it’s still yours' : `You missed ${r.missedClaimable.length} days, they’re still yours`}
+            </span>
+            <span className="block text-xs text-ink/80">
+              {DAYS_SHORT[r.missedClaimable[0]]} · {formatUsd(r.dayAmounts[r.missedClaimable[0]] ?? 0n)} waiting to be collected
+            </span>
+          </span>
+          <span className="rounded-full bg-gold px-3 py-1.5 text-xs font-bold text-bg">Collect</span>
+        </button>
       ) : null}
       <Button
         variant="gold"

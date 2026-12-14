@@ -348,7 +348,8 @@ export function Segmented<K extends string>({ value, onChange, options, label }:
 /** Filter chips that may wrap. */
 export function Chips<K extends string>({ value, onChange, options, label }: { value: K; onChange: (k: K) => void; options: { key: K; label: string }[]; label: string }) {
   return (
-    <div role="tablist" aria-label={label} className="flex flex-wrap gap-2">
+    // One row that scrolls sideways on phones, like the app; wraps on wider screens.
+    <div role="tablist" aria-label={label} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
       {options.map((o) => (
         <button
           key={o.key}
@@ -357,7 +358,7 @@ export function Chips<K extends string>({ value, onChange, options, label }: { v
           aria-selected={value === o.key}
           onClick={() => onChange(o.key)}
           className={cn(
-            'min-h-10 rounded-full px-4 text-[13px] font-semibold transition focus-visible:outline-2 focus-visible:outline-blue',
+            'min-h-10 shrink-0 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold transition focus-visible:outline-2 focus-visible:outline-blue',
             value === o.key ? 'bg-primary text-white' : 'border border-border text-ink/85 hover:border-muted/60',
           )}
         >

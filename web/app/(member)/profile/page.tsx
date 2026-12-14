@@ -100,7 +100,7 @@ export default function ProfilePage() {
           {p?.initials ?? ''}
         </span>
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-extrabold">{p?.name ?? ''}</h1>
+          <h1 className="truncate text-lg font-extrabold sm:text-xl">{p?.name ?? ''}</h1>
           <p className="truncate text-[13px] text-muted">{p?.email ?? ''}</p>
         </div>
       </header>

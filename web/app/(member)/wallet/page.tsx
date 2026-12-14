@@ -34,20 +34,20 @@ function Body({ w }: { w: Wallet }) {
     <div className="flex flex-col gap-5">
       <PageTitle title="Wallet" />
 
-      <section aria-label="Balance" className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-violet p-5 sm:p-6">
+      <section aria-label="Balance" className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-violet p-4 sm:p-6">
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-bg/30" aria-hidden />
         <div className="relative">
-          <p className="text-sm font-medium text-white/90">Available balance</p>
+          <p className="text-[13px] font-medium text-white/90 sm:text-sm">Available balance</p>
           <p className="mt-1 flex items-end gap-1.5">
-            <span className="text-[40px] font-extrabold leading-[48px] text-white">{formatUsd(w.available)}</span>
-            <span className="mb-2 text-sm font-semibold text-white/85">USD</span>
+            <span className="text-[30px] font-extrabold leading-[38px] text-white sm:text-[40px] sm:leading-[48px]">{formatUsd(w.available)}</span>
+            <span className="mb-1.5 text-xs font-semibold text-white/85 sm:mb-2 sm:text-sm">USD</span>
           </p>
           <p className="text-xs text-white/80">{formatUsd(w.locked)} locked in pending withdrawals</p>
-          <div className="mt-5 grid grid-cols-2 gap-3">
-            <ButtonLink href="/deposit" variant="light" icon={Plus}>
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:gap-3">
+            <ButtonLink href="/deposit" variant="light" icon={Plus} size="sm" className="sm:min-h-12 sm:text-[15px]">
               Deposit
             </ButtonLink>
-            <ButtonLink href="/withdraw" variant="glass" icon={ArrowUpRight}>
+            <ButtonLink href="/withdraw" variant="glass" icon={ArrowUpRight} size="sm" className="sm:min-h-12 sm:text-[15px]">
               Withdraw
             </ButtonLink>
           </div>
