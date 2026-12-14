@@ -85,7 +85,7 @@ function Body({ d }: { d: Dashboard }) {
       <Card>
         <CardHeader
           title="Pending withdrawals"
-          note="Oldest first"
+          note="Newest first"
           right={
             <Link href="/withdrawals" className="text-sm font-bold text-blue hover:underline">
               All withdrawals →
