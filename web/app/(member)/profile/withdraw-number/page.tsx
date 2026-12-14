@@ -43,19 +43,10 @@ function Form({ profile, config }: { profile: Profile; config: Config }) {
     );
   }
 
-  if (save.isSuccess) {
-    return (
-      <div className="flex flex-col gap-4">
-        <PageTitle title="Withdrawal number" back="/profile" />
-        <Notice tone="success" title="Withdrawal number saved">
-          Withdrawals will now go to {save.data.withdrawMethod} · {save.data.withdrawNumber}.
-        </Notice>
-        <ButtonLink href="/profile" full>
-          Done
-        </ButtonLink>
-      </div>
-    );
-  }
+  // Editing again hides the "saved" note.
+  const edited = () => {
+    if (save.isSuccess) save.reset();
+  };
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -68,6 +59,8 @@ function Form({ profile, config }: { profile: Profile; config: Config }) {
     save.mutate(
       { method, number, pin },
       {
+        // Stay on the form (owner's request, Dec 2026): a note says it's saved and the number can be changed again.
+        onSuccess: () => setPin(''),
         onError: (err) => {
           setPin('');
           setErrors({ pin: pinErrorText(err) ?? 'Something went wrong. Please try again.' });
@@ -79,11 +72,19 @@ function Form({ profile, config }: { profile: Profile; config: Config }) {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <PageTitle title="Withdrawal number" note="Where your withdrawals are sent" back="/profile" />
+      {save.isSuccess ? (
+        <Notice tone="success" title="Withdrawal number saved">
+          Withdrawals will now go to {save.data.withdrawMethod} · {save.data.withdrawNumber}.
+        </Notice>
+      ) : null}
       <Field label="Mobile money" htmlFor={selectId}>
         <select
           id={selectId}
           value={method}
-          onChange={(e) => setMethod(e.target.value as MobileMethod)}
+          onChange={(e) => {
+            edited();
+            setMethod(e.target.value as MobileMethod);
+          }}
           className="h-12 w-full cursor-pointer rounded-2xl border border-border bg-bg px-4 text-[15px] outline-none focus:border-blue focus:ring-2 focus:ring-blue/25"
         >
           {methods.map((m) => (
@@ -99,7 +100,10 @@ function Form({ profile, config }: { profile: Profile; config: Config }) {
         inputMode="tel"
         autoComplete="tel"
         value={number}
-        onChange={(e) => setNumber(e.target.value)}
+        onChange={(e) => {
+          edited();
+          setNumber(e.target.value);
+        }}
         placeholder={phonePlaceholder(methods.find((x) => x.key === method)?.name)}
         maxLength={20}
         hint="Use the number registered with this mobile money service, in your name."
@@ -113,7 +117,10 @@ function Form({ profile, config }: { profile: Profile; config: Config }) {
         mono
         maxLength={4}
         value={pin}
-        onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+        onChange={(e) => {
+          edited();
+          setPin(e.target.value.replace(/\D/g, '').slice(0, 4));
+        }}
         hint="Confirm the change with your 4-digit PIN."
         error={errors.pin}
       />
