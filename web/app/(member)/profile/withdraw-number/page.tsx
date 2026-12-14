@@ -1,9 +1,10 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Phone } from 'lucide-react';
 
-import { Button, ButtonLink, Field, Notice, PageTitle, QueryView, TextInput } from '@/components/ui';
+import { Button, ButtonLink, Field, Notice, PageTitle, QueryView, TextInput, useToast } from '@/components/ui';
 import type { Config, MobileMethod, Profile } from '@/lib/api';
 import { both, useConfig, useProfile, useSetWithdrawNumber } from '@/lib/api/hooks';
 import { pinErrorText } from '@/lib/pin-errors';
@@ -21,6 +22,8 @@ export default function WithdrawNumberPage() {
 
 function Form({ profile, config }: { profile: Profile; config: Config }) {
   const save = useSetWithdrawNumber();
+  const router = useRouter();
+  const toast = useToast();
   // The admin's list of methods members can be paid to (§4.7).
   const methods = config.withdrawMethods;
   const selectId = useId();
@@ -43,11 +46,6 @@ function Form({ profile, config }: { profile: Profile; config: Config }) {
     );
   }
 
-  // Editing again hides the "saved" note.
-  const edited = () => {
-    if (save.isSuccess) save.reset();
-  };
-
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const digits = number.replace(/\D/g, '');
@@ -59,8 +57,12 @@ function Form({ profile, config }: { profile: Profile; config: Config }) {
     save.mutate(
       { method, number, pin },
       {
-        // Stay on the form (owner's request, Dec 2026): a note says it's saved and the number can be changed again.
-        onSuccess: () => setPin(''),
+        // Back to where the member came from (Withdraw or Profile), which shows the new number (owner's request, Dec 2026).
+        onSuccess: () => {
+          toast('Withdrawal number saved');
+          if (window.history.length > 1) router.back();
+          else router.push('/profile');
+        },
         onError: (err) => {
           setPin('');
           setErrors({ pin: pinErrorText(err) ?? 'Something went wrong. Please try again.' });
@@ -72,19 +74,11 @@ function Form({ profile, config }: { profile: Profile; config: Config }) {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <PageTitle title="Withdrawal number" note="Where your withdrawals are sent" back="/profile" />
-      {save.isSuccess ? (
-        <Notice tone="success" title="Withdrawal number saved">
-          Withdrawals will now go to {save.data.withdrawMethod} · {save.data.withdrawNumber}.
-        </Notice>
-      ) : null}
       <Field label="Mobile money" htmlFor={selectId}>
         <select
           id={selectId}
           value={method}
-          onChange={(e) => {
-            edited();
-            setMethod(e.target.value as MobileMethod);
-          }}
+          onChange={(e) => setMethod(e.target.value as MobileMethod)}
           className="h-12 w-full cursor-pointer rounded-2xl border border-border bg-bg px-4 text-[15px] outline-none focus:border-blue focus:ring-2 focus:ring-blue/25"
         >
           {methods.map((m) => (
@@ -100,10 +94,7 @@ function Form({ profile, config }: { profile: Profile; config: Config }) {
         inputMode="tel"
         autoComplete="tel"
         value={number}
-        onChange={(e) => {
-          edited();
-          setNumber(e.target.value);
-        }}
+        onChange={(e) => setNumber(e.target.value)}
         placeholder={phonePlaceholder(methods.find((x) => x.key === method)?.name)}
         maxLength={20}
         hint="Use the number registered with this mobile money service, in your name."
@@ -117,10 +108,7 @@ function Form({ profile, config }: { profile: Profile; config: Config }) {
         mono
         maxLength={4}
         value={pin}
-        onChange={(e) => {
-          edited();
-          setPin(e.target.value.replace(/\D/g, '').slice(0, 4));
-        }}
+        onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
         hint="Confirm the change with your 4-digit PIN."
         error={errors.pin}
       />
