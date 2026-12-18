@@ -119,6 +119,7 @@ function seed() {
     housePurchaseCode: 'RPAY23',
     // Commission 5%: placeholder until the client confirms (CLAUDE.md §4.7).
     withdraw: { minimum: usd(10), dailyLimit: usd(200), holdDays: 7, feePercent: 5 },
+    pages: { deposits: true, withdrawals: true },
     notes: {
       deposit: 'Deposits are confirmed in less than 30 minutes after our team checks your payment.',
       withdraw: 'Withdrawals are reviewed and sent within 24 hours. You’ll get a notification with the reference.',

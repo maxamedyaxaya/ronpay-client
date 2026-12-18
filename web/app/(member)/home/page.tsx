@@ -61,7 +61,7 @@ function HomeBody({ d, config }: { d: Home; config: Config }) {
       </div>
 
       {/* Hidden while the admin has the daily reward switched off. */}
-      {d.daily.enabled ? <DailyReward d={d} /> : null}
+      {d.daily.enabled && !d.daily.finished ? <DailyReward d={d} /> : null}
 
       <SectionTitle title="My packages" note={`${d.packages.length} active`} href="/packages" />
       {/* Swipe between packages, like the app's Home. */}

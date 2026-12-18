@@ -29,6 +29,9 @@ export type ApiErrorCode =
   | 'CODE_REQUIRED'
   /** The admin turned off the member's withdraw method (§4.7). */
   | 'METHOD_OFF'
+  /** The admin paused new deposits / withdrawal requests (Settings). */
+  | 'DEPOSITS_PAUSED'
+  | 'WITHDRAWALS_PAUSED'
   // From the real API: suspended account, a repeat still running, a clash, the server or the connection.
   | 'FORBIDDEN'
   | 'IDEMPOTENCY_IN_PROGRESS'

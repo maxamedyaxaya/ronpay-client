@@ -29,11 +29,6 @@ const plain = (units: bigint) => fourDecimals(units).slice(1);
 const toUnits = (text: string) => (/^0*.?0*$/.test(text.trim()) && text.trim() !== '' ? 0n : parseUsd(text));
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000);
 
-const MISSED = [
-  { key: 'LOSE', title: 'Day is lost', note: 'The missed day is gone. Members must open the app daily.' },
-  { key: 'CLAIM_UNTIL_WEEK_END', title: 'Claim until the 7 days end', note: 'Missed days can still be claimed before the member’s 7-day cycle ends.' },
-] as const;
-
 /** A selectable option card (title + short note), like the design's missed-day choice. */
 function Choice({ checked, onSelect, title, note }: { checked: boolean; onSelect: () => void; title: string; note: string }) {
   return (
@@ -86,7 +81,8 @@ function Daily({ s }: { s: Settings }) {
   const toast = useToast();
   const save = useAction(api.saveSettings);
   const [enabled, setEnabled] = useState(s.daily.enabled);
-  const [rule, setRule] = useState(s.daily.missedRule);
+  // No missed days any more (§4.6): the saved rule is sent back unchanged.
+  const rule = s.daily.missedRule;
   const [week, setWeek] = useState<'this' | 'next'>('this');
   // Each day as typed, 4 decimals (e.g. "0.0143").
   const [days, setDays] = useState(() => s.daily.days.map(plain));
@@ -132,14 +128,9 @@ function Daily({ s }: { s: Settings }) {
         <Toggle label="Daily reward on" checked={enabled} onChange={setEnabled} />
       </div>
 
-      <section className="flex flex-col gap-2" aria-labelledby="missed-day">
-        <h3 id="missed-day" className="text-[13px] font-semibold">If a member misses a day</h3>
-        <div role="radiogroup" aria-labelledby="missed-day" className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {MISSED.map((o) => (
-            <Choice key={o.key} checked={rule === o.key} onSelect={() => setRule(o.key)} title={o.title} note={o.note} />
-          ))}
-        </div>
-      </section>
+      <p className="rounded-2xl border border-border bg-bg px-4 py-3 text-xs text-muted">
+        Each member gets <span className="font-semibold text-ink">one round of Day 1 – Day 7</span>. A missed day is never lost: the member’s next day is the one after their last claim. After Day 7 the daily reward is hidden for them.
+      </p>
 
       <section className="flex flex-col gap-2" aria-labelledby="applies-to">
         <h3 id="applies-to" className="text-[13px] font-semibold">Applies to</h3>

@@ -95,7 +95,7 @@ Always run `npm run typecheck` and the tests before saying a task is done. For E
 - Emails are sent with **Brevo** (Dec 2026: works without owning a domain, using one verified sender address). **There is no test mode** (owner's choice, Dec 2026): codes are always emailed and **never shown on screen** anywhere (apps, website or admin). The automatic tests send nothing; with sample data (no API) every code is `123456`.
 - A member gets an **inviter** only at sign-up: from the **invite code** entered on Create account (filled in by itself when they opened an invite link), or from the package link they signed up through (§4.5.2). It is set once at sign-up and **can never be changed**.
 - The invite code field is optional. A code that belongs to no member **blocks sign-up** until it is fixed or cleared, so nobody signs up thinking they were invited.
-- No self-invites: block the member's own link or code, and links or codes from accounts on the same device.
+- No self-invites: block the member's own link or code. **Other accounts on the same phone may use each other's links and codes** (owner's choice, Dec 2026); the admin still sees a "Shared device" alert.
 
 ### 4.2 Wallet & ledger
 - The wallet balance is **always calculated from the `transactions` ledger**. Never store or edit a balance directly.
@@ -109,6 +109,7 @@ Always run `npm run typecheck` and the tests before saying a task is done. For E
 - The member submits the amount, the **transaction reference**, and who paid: for mobile money their **phone number**; for a bank transfer their **name on the account and account number** (both required). There is **no receipt upload**.
 - Every deposit and withdrawal has a **receipt screen** (status, amounts, method, references, date), opened from the history and shown right after sending.
 - Status: `PENDING` → `APPROVED` or `REJECTED` (with a reason). **Only an admin approves.** Approving credits the wallet. The admin can **approve all** or **reject all** waiting deposits at once (one reason for all; all or none).
+- **Pause switch** (admin Settings → Deposit & withdraw pages, Dec 2026): while deposits are paused the API refuses new ones (`DEPOSITS_PAUSED`) and the apps and website show "Deposits are paused right now" with a **Contact admin** button (WhatsApp support). Deposits already waiting can still be approved.
 - **Minimum deposit** (admin setting `deposit_minimum`, starting $1.00, Dec 2026): smaller deposits are refused with `BELOW_MINIMUM`.
 - `(method, reference)` is unique, so the same payment can never be credited twice.
 - The time note shown to members ("Deposits are confirmed in less than 30 minutes…") is an **admin-editable setting**; the apps and website always show the admin’s current text.
@@ -144,7 +145,8 @@ There are **two kinds of links**. The personal invite also has a **code** that c
 - A tier's reward % and slots apply to **new purchases only**: each package keeps the % and slots it was bought with (`packages.rewardBp`, `packages.slots`), so a member's existing link never changes.
 - **New and existing members** can use a package link. For an existing member it does **not** change their inviter.
 - A new member who signs up through a package link gets the link owner as their inviter. If their first package is bought through that package link, the owner gets **both** the package-link reward and the $0.05 invite reward (owner's choice, Dec 2026; it used to be only the link reward).
-- A member can never use their own package link (same account or device).
+- A member can never use their own package link (same account; other accounts on the same phone may, see §4.1).
+- **Package code** (Dec 2026): each package's link code (tier letter + 5 characters, e.g. `G7KX2M`) is shown on its Package details as "Package code", with the full `https://` link. Typed at checkout it buys through **that exact package** (same checks as its link). Invite codes, package codes and the RoomPay code never repeat each other.
 - The reward and the slot use are written in the same database transaction as the purchase. Two buyers can never take the same last slot (row lock on the package link).
 - While the link owner is flagged, package-link rewards are held like invite rewards.
 - **Member code at checkout** (client request, Nov 2026; required since Dec 2026, see §4.4): typing a member's invite code at checkout counts as buying through their package link of **that tier**: the owner earns the package-link reward and one slot is used on their **oldest package of that tier with free slots**. Refused (and nothing is written) if the code is unknown (`INVITE_NOT_FOUND`), is the buyer's own (`SELF_INVITE`), or the owner has no package of that tier with free slots (`NO_FREE_SLOTS`). It never changes the buyer's inviter. If the code owner is also the buyer's inviter and it is the buyer's first package, the owner gets both rewards (same rule as above).
@@ -152,12 +154,11 @@ There are **two kinds of links**. The personal invite also has a **code** that c
 ### 4.6 Daily reward
 - For each week the admin sets a **weekly total** (e.g. $0.10) that applies to everyone, not per package. It is split evenly into the 7 days (÷ 7, **4 decimals**, e.g. $0.0143), and the admin can then **change each day (Day 1 – Day 7) on its own** (owner's request, Dec 2026); the weekly total is then the sum of the 7 days.
 - The admin saves the days for **this week** (applies at once) or **next week**. A week's amounts carry on to the following weeks until new ones are set (`weekly_rewards.dayAmounts`; old rows without days pay total ÷ 7).
-- **Days are Day 1 … Day 7, not weekdays** (owner's choice, Dec 2026). Each member has their own 7-day cycle: **Day 1 is the day they signed up** (Somalia time), the next day is Day 2, and after Day 7 a new cycle starts at Day 1. A day pays the amount set for that day number in the admin's amounts for the current calendar week.
-- A claim pays **that day's** amount, also a missed day claimed later under `CLAIM_UNTIL_WEEK_END`.
+- **Days are Day 1 … Day 7, not weekdays** (owner's choice, Dec 2026). Each member gets **one round of 7 days, ever**. **The day only moves on when the member collects**: their next day is Day (claims so far + 1), so a missed calendar day is never lost and never skipped (collect Day 2, miss 4 days → still Day 3). A day pays the amount set for that day number in the admin's amounts for the current calendar week.
+- **After Day 7 is collected the daily reward is finished** for that member: the apps hide it and claims are refused.
 - **Every member can claim**, with or without a package (owner's choice, Dec 2026; it used to need an active package). One claim per member per calendar day (unique key).
-- Missed-day rule (admin setting): `LOSE` (the day is gone) or `CLAIM_UNTIL_WEEK_END` (the apps show missed days of the member's current 7-day cycle that can still be claimed; the member taps one to claim it).
+- There are no missed days any more, so the old missed-day setting (`missed_day_rule`) has no effect and is no longer shown in the admin.
 - The admin can **switch the daily reward off**: the apps hide it and claims are refused.
-- A new 7-day cycle starts automatically after each member's Day 7.
 
 ### 4.7 Withdrawals (money out)
 - Paid to the member's chosen number on one of the **withdraw methods** the admin manages (add, rename, turn off, reorder; starts with Zaad, EVC Plus, eDahab, Sahal; client request Dec 2026). A method that is turned off can't be chosen, and withdrawals to it are refused (`METHOD_OFF`) until the member picks another one.
@@ -165,6 +166,7 @@ There are **two kinds of links**. The personal invite also has a **code** that c
 - **Commission** (client request, Nov 2026): a percentage of the withdrawal amount, admin-editable, **starting value 5%** (placeholder until the client confirms; up to 2 decimals). It is rounded **down** to whole **cents** (Dec 2026, so every number the member sees has 2 decimals). The member sees *Amount · Commission · You receive* before confirming, and on the receipt. The minimum and daily limit count the **full** amount; the member receives amount − commission.
 - On request, the **full** amount is **locked** until it is paid or rejected. A rejection gives back the full amount, commission included.
 - Status: `PENDING` → `APPROVED` → `PAID` (with a payout reference), or `REJECTED` (with a reason, which unlocks the amount). Admins can approve several requests at once, and reject several at once with one reason (each gets the full amount back).
+- **Pause switch** (admin Settings → Deposit & withdraw pages, Dec 2026): while withdrawals are paused the API refuses new requests (`WITHDRAWALS_PAUSED`) and the apps and website show "Withdrawals are paused right now" with a **Contact admin** button (WhatsApp support). Requests already waiting can still be handled.
 - The time note ("Withdrawals are reviewed and sent within 24 hours…") is admin-editable.
 - Withdrawals require the member's transaction PIN and a **confirmed email** (§4.1).
 

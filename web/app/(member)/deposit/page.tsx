@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { Button, Card, CopyRow, Field, Notice, PageTitle, QueryView, TextInput } from '@/components/ui';
+import { Button, Card, CopyRow, Field, Notice, PageTitle, PausedPage, QueryView, TextInput } from '@/components/ui';
 import { isApiError, type DepositAccounts } from '@/lib/api';
 import { useConfig, useIdempotencyKey, useSubmitDeposit } from '@/lib/api/hooks';
 import { formatUsd, parseUsd } from '@/lib/money';
@@ -14,7 +14,18 @@ type MethodKey = `mobile:${string}` | `bank:${string}`;
 // Same as the app's Deposit (CLAUDE.md §4.3): no receipt upload; stays pending until an admin approves.
 export default function DepositPage() {
   const config = useConfig();
-  return <QueryView query={config}>{(c) => <Body accounts={c.depositAccounts} minimum={c.deposit.minimum} note={c.notes.deposit} />}</QueryView>;
+  return (
+    <QueryView query={config}>
+      {(c) =>
+        // Paused by the admin (Settings): no form, only Contact admin.
+        c.features.deposits === false ? (
+          <PausedPage title="Deposit" what="Deposits" whatsapp={c.settings.supportWhatsApp} back="/wallet" />
+        ) : (
+          <Body accounts={c.depositAccounts} minimum={c.deposit.minimum} note={c.notes.deposit} />
+        )
+      }
+    </QueryView>
+  );
 }
 
 function Body({ accounts, minimum, note }: { accounts: DepositAccounts; minimum: bigint; note: string }) {

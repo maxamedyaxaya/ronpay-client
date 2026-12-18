@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronRight, Clock, Lock } from 'lucide-react';
 
-import { Button, ButtonLink, Card, Notice, PageTitle, QueryView, TextInput } from '@/components/ui';
+import { Button, ButtonLink, Card, Notice, PageTitle, PausedPage, QueryView, TextInput } from '@/components/ui';
 import { isApiError, type Config, type Profile } from '@/lib/api';
 import { both, useConfig, useIdempotencyKey, useProfile, useRequestWithdrawal, useWallet } from '@/lib/api/hooks';
 import { cn } from '@/lib/cn';
@@ -19,7 +19,16 @@ export default function WithdrawPage() {
   const config = useConfig();
   const profile = useProfile();
   return (
-    <QueryView query={both(both(wallet, config), profile)}>{([[w, c], p]) => <Body available={w.available} config={c} profile={p} />}</QueryView>
+    <QueryView query={both(both(wallet, config), profile)}>
+      {([[w, c], p]) =>
+        // Paused by the admin (Settings): no form, only Contact admin.
+        c.features.withdrawals === false ? (
+          <PausedPage title="Withdraw" what="Withdrawals" whatsapp={c.settings.supportWhatsApp} back="/wallet" />
+        ) : (
+          <Body available={w.available} config={c} profile={p} />
+        )
+      }
+    </QueryView>
   );
 }
 

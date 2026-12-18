@@ -28,6 +28,7 @@ export default function SettingsPage() {
         {(s) => (
           <div className="grid gap-4 xl:grid-cols-2">
             <InviteLevels s={s} />
+            <Pages s={s} />
             <Rewards s={s} />
             <Contact s={s} />
             <Security s={s} />
@@ -126,6 +127,40 @@ function InviteLevels({ s }: { s: Settings }) {
         }}
       >
         Save invite levels
+      </Button>
+    </Card>
+  );
+}
+
+/**
+ * Pause new deposits or withdrawal requests. While paused, members see "paused right now" with a
+ * Contact admin button (WhatsApp); requests already waiting can still be approved here.
+ */
+function Pages({ s }: { s: Settings }) {
+  const [pages, setPages] = useState(s.pages);
+  const save = useSave('Deposit & withdraw pages');
+  const rows = [
+    { key: 'deposits', label: 'Deposits', note: 'Members can send new deposits' },
+    { key: 'withdrawals', label: 'Withdrawals', note: 'Members can ask for new withdrawals' },
+  ] as const;
+  return (
+    <Card className="flex flex-col gap-4 p-5">
+      <div>
+        <h2 className="text-[15px] font-bold">Deposit & withdraw pages</h2>
+        <p className="mt-1 text-xs text-muted">Turn one off to pause it. Members then see that it isn’t working right now, with a button to contact you on WhatsApp.</p>
+      </div>
+      {rows.map((r) => (
+        <div key={r.key} className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-bg px-4 py-3">
+          <div>
+            <p className="text-sm font-semibold">{r.label}</p>
+            <p className={pages[r.key] ? 'text-xs text-muted' : 'text-xs font-semibold text-danger'}>{pages[r.key] ? r.note : 'Paused: members can’t send new ones'}</p>
+          </div>
+          <Toggle checked={pages[r.key]} onChange={(on) => setPages({ ...pages, [r.key]: on })} label={`${r.label} open`} />
+        </div>
+      ))}
+      <Err e={save.error} />
+      <Button loading={save.pending} onClick={() => save.run({ pages })}>
+        Save pages
       </Button>
     </Card>
   );

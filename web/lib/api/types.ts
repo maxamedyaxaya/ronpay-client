@@ -59,7 +59,8 @@ export type Config = {
   /** The small time notes under the Deposit and Withdraw forms (admin-editable). */
   notes: { deposit: string; withdraw: string };
   /** Admin switches: hide these parts while they are off. */
-  features: { daily: boolean; leaderboard: boolean };
+  /** deposits / withdrawals false = paused by the admin: the page shows "paused" + Contact admin. */
+  features: { daily: boolean; leaderboard: boolean; deposits?: boolean; withdrawals?: boolean };
   leaderboardPeriods: LeaderPeriod[];
   /** The member website; invite links point here (sent by the API since Dec 2026). */
   siteUrl?: string;
@@ -93,6 +94,8 @@ export type OwnedPackage = {
   price: bigint;
   boughtAt: string;
   url: string;
+  /** This package's own code: typed at checkout it buys through this exact link. */
+  code?: string;
   /** This link's own slots and reward %, kept from when it was bought (§4.5.2). */
   slots: number;
   rewardPercent: number;
@@ -157,6 +160,8 @@ export type DailyReward = {
   claimedDays: number[];
   /** Needs at least one active package (CLAUDE.md §4.6). */
   canClaim: boolean;
+  /** All 7 days collected (one round per member, §4.6): the daily reward is hidden. */
+  finished?: boolean;
 };
 
 export type TeamMember = {

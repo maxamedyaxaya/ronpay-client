@@ -165,6 +165,8 @@ export type Settings = {
   housePurchaseCode: string;
   withdraw: { minimum: bigint; dailyLimit: bigint; holdDays: number; feePercent: number };
   notes: { deposit: string; withdraw: string };
+  /** Open = members can send new deposits / withdrawal requests; the admin can pause each. */
+  pages: { deposits: boolean; withdrawals: boolean };
   /**
    * Daily reward (CLAUDE.md §4.6): days / nextDays are Mon–Sun of this week and next week (next is
    * this week's unless set on its own); weeklyTotal is the sum of this week's days.

@@ -587,3 +587,29 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     </ToastCtx.Provider>
   );
 }
+
+// ---------------------------------------------------------------- Paused page
+
+/**
+ * Deposits or withdrawals paused by the admin (Settings): the page says it isn't working right
+ * now and offers a Contact admin button (WhatsApp support number). Official logo, never redrawn.
+ */
+export function PausedPage({ title, what, whatsapp, back }: { title: string; what: string; whatsapp: string; back: string }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <PageTitle title={title} back={back} />
+      <Notice tone="warning" title={`${what} are paused right now`}>
+        This page isn’t working at the moment. Please contact the admin, or try again later.
+      </Notice>
+      <a
+        href={`https://wa.me/${whatsapp}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(buttonBase, sizes.md, variants.primary, 'w-full')}
+      >
+        <Image src="/whatsapp.png" alt="" width={20} height={20} />
+        Contact admin
+      </a>
+    </div>
+  );
+}

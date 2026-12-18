@@ -24,7 +24,7 @@ import type {
 import { formatUsd, withdrawFee } from '@/lib/money';
 
 import { findCodeLink, findPackageLink, payCodeLinkReward, payInviteRewardOnFirstPurchase } from './auth';
-import { ago, db, dayKey, session, weekdayIndex, type DepositRow, type LedgerEntry, type PackageRow, type WithdrawalRow } from './db';
+import { db, dayKey, session, type DepositRow, type LedgerEntry, type PackageRow, type WithdrawalRow } from './db';
 
 /**
  * Pretend server. Each function follows the money rules of CLAUDE.md §4–§5 the same way the
@@ -78,6 +78,7 @@ const toPackage = (p: PackageRow): OwnedPackage => ({
   rewardPercent: db.settings.packageLinkRewardPercent,
   // Placeholder domain until the real one is chosen.
   url: `https://roonpay.example/p/${p.code}`,
+  code: p.code,
   buyers: p.buyers.map((b) => ({ name: b.name, initials: b.initials, at: iso(b.at) })),
 });
 
@@ -150,21 +151,21 @@ function history(): Tx[] {
 }
 
 function daily(): DailyReward {
-  const now = new Date();
-  const todayIndex = weekdayIndex(now);
-  const claimedDays: number[] = [];
-  for (let i = 0; i <= todayIndex; i++) if (db.dailyClaims.includes(dayKey(ago(todayIndex - i)))) claimedDays.push(i);
+  // Like the server (§4.6): one round of 7 days; the next day is Day (claims so far + 1).
+  const count = Math.min(db.dailyClaims.length, 7);
+  const claimedToday = db.dailyClaims.includes(dayKey(new Date()));
+  const finished = count >= 7;
   return {
     enabled: true,
-    // Sample data: the missed-day rule is "lose", so nothing is left to claim.
+    finished,
     missedClaimable: [],
     dayAmounts: Array<bigint>(7).fill(db.dailyAmount),
     weeklyTotal: db.weeklyTotal,
     dailyAmount: db.dailyAmount,
-    todayIndex,
-    claimedToday: db.dailyClaims.includes(dayKey(now)),
-    claimedDays,
-    canClaim: true, // every member can claim (§4.6)
+    todayIndex: Math.min(claimedToday ? count - 1 : count, 6),
+    claimedToday,
+    claimedDays: Array.from({ length: count }, (_x, i) => i),
+    canClaim: !finished && !claimedToday,
   };
 }
 
@@ -193,7 +194,7 @@ export async function getConfig(): Promise<Config> {
       deposit: 'Deposits are confirmed in less than 30 minutes after our team checks your payment.',
       withdraw: 'Withdrawals are reviewed and sent within 24 hours. You’ll get a notification with the reference.',
     },
-    features: { daily: true, leaderboard: true },
+    features: { daily: true, leaderboard: true, deposits: true, withdrawals: true },
     leaderboardPeriods: ['today', 'week', 'month', 'all'],
   };
 }
@@ -482,14 +483,15 @@ export function requestWithdrawal(req: WithdrawRequest, idempotencyKey: string):
 }
 
 /** Claim today's daily reward (CLAUDE.md §4.6): one per member per calendar day. */
-/** Sample data: the missed-day rule is "lose", so only today can be claimed (`day` is ignored). */
+/** Sample data: the next day of the member's one round of 7 (`day` is ignored). */
 export function claimDaily(idempotencyKey: string, _day?: number): Promise<{ amount: bigint }> {
   return once(idempotencyKey, () => {
     const now = new Date();
     const key = dayKey(now);
+    if (db.dailyClaims.length >= 7) throw new ApiError('NOT_AVAILABLE', 'All 7 days are collected');
     if (db.dailyClaims.includes(key)) throw new ApiError('ALREADY_CLAIMED', 'Already claimed today');
     db.dailyClaims.push(key);
-    db.ledger.push({ id: db.nextId('l'), type: 'DAILY_REWARD', amount: db.dailyAmount, at: now, day: weekdayIndex(now) + 1 });
+    db.ledger.push({ id: db.nextId('l'), type: 'DAILY_REWARD', amount: db.dailyAmount, at: now, day: db.dailyClaims.length });
     return { amount: db.dailyAmount };
   });
 }
