@@ -30,6 +30,8 @@ export function txText(t: Tx) {
   const when = relativeDate(t.at);
   switch (t.kind) {
     case 'invite':
+      if ((t.level ?? 1) > 1)
+        return { title: format('Level {level} invite reward · {name}', { level: t.level ?? 2, name: t.name ?? '' }), subtitle: format('Your team grew · {when}', { when }) };
       return { title: format('Invite reward · {name}', { name: t.name ?? '' }), subtitle: format('Bought a package · {when}', { when }) };
     case 'link':
       return { title: format('Package link reward · {name}', { name: t.name ?? '' }), subtitle: format('{tier} sale · {when}', { tier, when }) };

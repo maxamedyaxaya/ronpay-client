@@ -115,6 +115,8 @@ export type Tx = {
   name?: string;
   tier?: TierKey;
   day?: number;
+  /** Invite rewards: 1 = direct, 2–3 = from further down the invite chain (§4.5.1). */
+  level?: number;
   method?: string;
   ref?: string;
   number?: string;
@@ -171,7 +173,12 @@ export type Team = {
   members: TeamMember[];
   /** null while the admin has the leaderboard switched off. */
   rank: { rank: number; toTop: number; top: number } | null;
+  /** Referral levels (§4.5.1): people at each level and what they earned the member. */
+  levels?: TeamLevel[];
 };
+
+/** Level 1 = friends the member invited, 2–3 = the people those friends invited, and so on. */
+export type TeamLevel = { level: number; on: boolean; amount: bigint; people: number; earned: bigint };
 
 export type Home = {
   member: { fullName: string; initials: string };
@@ -191,6 +198,7 @@ export type Leaderboard = { leaders: Leader[]; me: { rank: number; invites: numb
 
 export type NotificationKind =
   | 'inviteReward'
+  | 'inviteRewardLevel'
   | 'linkSale'
   | 'dailyReady'
   | 'slotsLow'

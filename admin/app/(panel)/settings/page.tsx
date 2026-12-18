@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 
-import { Button, Card, PageHeader, QueryView, TextInput, useToast } from '@/components/ui';
+import { Button, Card, PageHeader, QueryView, TextInput, Toggle, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { errorText } from '@/lib/errors';
 import { useAction, useSettings } from '@/lib/hooks';
@@ -27,6 +27,7 @@ export default function SettingsPage() {
       <QueryView query={q} rows={6}>
         {(s) => (
           <div className="grid gap-4 xl:grid-cols-2">
+            <InviteLevels s={s} />
             <Rewards s={s} />
             <Contact s={s} />
             <Security s={s} />
@@ -56,9 +57,15 @@ function useSave(label: string) {
   const toast = useToast();
   const save = useAction(api.saveSettings);
   const [error, setError] = useState<string>();
-  const run = (change: SettingsChange) => {
+  const run = (change: SettingsChange, onDone?: () => void) => {
     setError(undefined);
-    save.mutate([change, label], { onSuccess: () => toast(`${label} saved`), onError: (e) => setError(errorText(e)) });
+    save.mutate([change, label], {
+      onSuccess: () => {
+        toast(`${label} saved`);
+        onDone?.();
+      },
+      onError: (e) => setError(errorText(e)),
+    });
   };
   return { run, error, setError, pending: save.isPending };
 }
@@ -70,15 +77,67 @@ const Err = ({ e }: { e?: string }) =>
     </p>
   ) : null;
 
-/** Invite reward (§4.5.1) and the RoomPay code (§4.4). Link reward % and slots are set per package. */
-function Rewards({ s }: { s: Settings }) {
-  const [invite, setInvite] = useState(formatUsd(s.inviteReward).slice(1));
-  const [house, setHouse] = useState(s.housePurchaseCode);
-  const save = useSave('Invite rewards');
+const LEVEL_NOTE = ['The friend’s inviter (direct)', 'Who invited the inviter', 'One more step up'];
+
+/**
+ * Referral levels (§4.5.1): when a friend buys their first package, up to 3 people above them are
+ * paid. Each level has its own amount and switch; saving needs a reason (audit log).
+ */
+function InviteLevels({ s }: { s: Settings }) {
+  const [levels, setLevels] = useState(s.inviteLevels.map((l) => ({ on: l.on, amount: formatUsd(l.amount).slice(1) })));
+  const [reason, setReason] = useState('');
+  const save = useSave('Invite levels');
+  const amounts = levels.map((l) => parseUsd(l.amount));
+  const enabled = levels.flatMap((l, i) => (l.on && amounts[i] !== null ? [{ level: i + 1, amount: amounts[i] as bigint }] : []));
+  const total = enabled.reduce((sum, l) => sum + l.amount, 0n);
+  const set = (i: number, v: Partial<(typeof levels)[number]>) => setLevels(levels.map((l, j) => (j === i ? { ...l, ...v } : l)));
   return (
     <Card className="flex flex-col gap-4 p-5">
-      <h2 className="text-[15px] font-bold">Invite rewards</h2>
-      <TextInput label="Personal invite reward" prefix="$" inputMode="decimal" value={invite} onChange={(e) => setInvite(e.target.value)} hint="Paid once, when the invited friend buys their first package" />
+      <div>
+        <h2 className="text-[15px] font-bold">Invite levels</h2>
+        <p className="mt-1 text-xs text-muted">Paid once, when an invited friend buys their first package. Nothing is paid past Level 3.</p>
+      </div>
+      {levels.map((l, i) => (
+        <div key={i} className="flex items-end gap-3">
+          <div className="flex-1">
+            <TextInput label={`Level ${i + 1}`} prefix="$" inputMode="decimal" value={l.amount} disabled={!l.on} onChange={(e) => set(i, { amount: e.target.value })} hint={LEVEL_NOTE[i]} />
+          </div>
+          <label className="mb-7 flex items-center gap-2 text-[13px] font-semibold">
+            <Toggle checked={l.on} onChange={(on) => set(i, { on })} label={`Enable Level ${i + 1}`} />
+            {l.on ? 'On' : 'Off'}
+          </label>
+        </div>
+      ))}
+      <div className="rounded-2xl border border-border bg-bg px-4 py-3 text-sm">
+        <p className="text-xs text-muted">Total per qualified referral</p>
+        <p className="mt-1 font-semibold tabular-nums">
+          {enabled.length ? `${enabled.map((l) => `L${l.level} ${formatUsd(l.amount)}`).join(' + ')} = ` : 'No level on = '}
+          <span className="text-gold">{formatUsd(total)}</span>
+        </p>
+      </div>
+      <TextInput label="Reason for changes" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Client asked to turn on Level 2" hint="Required. Saved to the audit log." />
+      <Err e={save.error} />
+      <Button
+        loading={save.pending}
+        onClick={() => {
+          if (amounts.some((a) => a === null)) return save.setError('Enter an amount like 0.05 for each level.');
+          if (reason.trim().length < 3) return save.setError('Enter the reason for these changes.');
+          save.run({ inviteLevels: { levels: levels.map((l, i) => ({ on: l.on, amount: amounts[i] as bigint })), reason: reason.trim() } }, () => setReason(''));
+        }}
+      >
+        Save invite levels
+      </Button>
+    </Card>
+  );
+}
+
+/** The RoomPay code (§4.4). Link reward % and slots are set per package. */
+function Rewards({ s }: { s: Settings }) {
+  const [house, setHouse] = useState(s.housePurchaseCode);
+  const save = useSave('RoomPay code');
+  return (
+    <Card className="flex flex-col gap-4 p-5">
+      <h2 className="text-[15px] font-bold">RoomPay code</h2>
       <p className="-mt-1 text-xs text-muted">
         Package link reward % and slots are set for each package in{' '}
         <Link className="font-semibold text-blue hover:underline" href="/packages">
@@ -98,12 +157,10 @@ function Rewards({ s }: { s: Settings }) {
       <Button
         loading={save.pending}
         onClick={() => {
-          const reward = parseUsd(invite);
-          if (reward === null) return save.setError('Enter an amount like 0.05.');
-          save.run({ inviteReward: reward, housePurchaseCode: house });
+          save.run({ housePurchaseCode: house });
         }}
       >
-        Save invite rewards
+        Save RoomPay code
       </Button>
     </Card>
   );

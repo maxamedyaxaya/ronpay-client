@@ -350,6 +350,12 @@ export async function getTeam(): Promise<Team> {
       .sort((a, b) => b.joinedAt.getTime() - a.joinedAt.getTime())
       .map((m) => ({ id: m.id, name: m.name, initials: m.initials, tier: m.tier, joinedAt: iso(m.joinedAt), reward: m.reward })),
     rank: { rank: 27, toTop: 3, top: 20 },
+    // Sample data: Levels 2 and 3 start off (owner's choice, Dec 2026).
+    levels: [
+      { level: 1, on: true, amount: 500n, people: db.team.length, earned: db.team.reduce((s, m) => s + m.reward, 0n) },
+      { level: 2, on: false, amount: 0n, people: 4, earned: 0n },
+      { level: 3, on: false, amount: 0n, people: 1, earned: 0n },
+    ],
   };
 }
 

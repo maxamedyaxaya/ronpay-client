@@ -134,6 +134,7 @@ There are **two kinds of links**. The personal invite also has a **code** that c
 - The inviter gets **$0.05** (admin-editable setting `invite_reward_amount`) only after the invited member has **made a deposit and bought a package**. A deposit alone pays nothing.
 - Because packages are paid only from the wallet, the reward is paid when the invited member **buys their first package**. It is paid **once per invited member**; later purchases pay nothing more.
 - The reward is created in the same database transaction as that first package purchase (transaction type `REFERRAL_REWARD`).
+- **Referral levels** (client request, Dec 2026): that same first purchase pays up to **3 people above** the buyer. Level 1 = the buyer's inviter (the $0.05 above), Level 2 = who invited them, Level 3 = one more step up. Each level has its own admin amount and **on/off switch** (`inviteReward`, `inviteRewardL2`, `inviteRewardL3`, `inviteL1On`…`inviteL3On`); they start as **L1 $0.05 on, L2 and L3 off**. A level that is off pays nothing; a shorter chain pays only the levels that exist; nothing is paid past Level 3. Each is paid once per buyer, as `REFERRAL_REWARD` with `level` 1–3, and held while that member is flagged (§4.10). Saving the levels in the admin needs a **reason**, written to the audit log. Team shows members the people and money at each level (Levels 2–3 as counts, no names).
 
 #### 4.5.2 Package link (% of the price, slots per tier)
 - Each package a member buys has its **own package link**. Buying the same tier again (allowed once the old link is full, §4.4) gives a new package with a new link and new slots.
@@ -168,7 +169,7 @@ There are **two kinds of links**. The personal invite also has a **code** that c
 - Withdrawals require the member's transaction PIN and a **confirmed email** (§4.1).
 
 ### 4.8 Leaderboard
-- Ranks members by **how many invited friends bought a package**, i.e. how many invite rewards they were paid (owner's choice, Dec 2026; friends who only signed up don't count), and shows that invite money. Counted by when the reward was paid.
+- Ranks members by **how many invited friends bought a package**, i.e. how many invite rewards they were paid (owner's choice, Dec 2026; friends who only signed up don't count), and shows that invite money. Counted by when the reward was paid. **Only Level 1** counts: Level 2–3 rewards (§4.5.1) don't.
 - Periods: **today**, this week, this month, all time (client request, Dec 2026). The admin chooses which periods show, the list size and whether flagged accounts are hidden, and can **switch the leaderboard off** (the apps hide it and the rank).
 - Names show as **first name + last initial** (e.g. "Ahmed M."). There are no nicknames (removed Dec 2026, owner's choice).
 - No prizes or bonuses.

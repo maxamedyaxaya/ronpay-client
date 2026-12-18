@@ -6,7 +6,7 @@ import { ChevronRight, DollarSign, Hexagon, Trophy, UserCheck, UserPlus } from '
 
 import { InviteActions, ShareButton } from '@/components/Share';
 import { Avatar, Card, CopyRow, HexBadge, PageTitle, Pill, QueryView, Segmented, SlotBar, StatBox } from '@/components/ui';
-import type { OwnedPackage, Team, TeamMember } from '@/lib/api';
+import type { OwnedPackage, Team, TeamLevel, TeamMember } from '@/lib/api';
 import { both, useMyInviteCode, usePackages, useTeam } from '@/lib/api/hooks';
 import { cn } from '@/lib/cn';
 import { shortDate } from '@/lib/dates';
@@ -43,6 +43,27 @@ function MemberRow({ m }: { m: TeamMember }) {
   );
 }
 
+/** Referral levels (§4.5.1): people and money per level; a level that is off is dimmed. */
+function Levels({ levels }: { levels: TeamLevel[] }) {
+  return (
+    <Card className="p-4">
+      <h2 className="text-[15px] font-bold">Your levels</h2>
+      <p className="mt-0.5 text-xs text-muted">You earn when people in your levels buy their first package.</p>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {levels.map((l) => (
+          <div key={l.level} className={cn('rounded-2xl border border-border bg-bg p-3', !l.on && 'opacity-50')}>
+            <p className="text-xs font-semibold text-muted">Level {l.level}</p>
+            <p className="mt-1 text-lg font-bold tabular-nums">{l.people}</p>
+            <p className="text-[11px] text-muted">{l.people === 1 ? 'person' : 'people'}</p>
+            <p className="mt-2 text-sm font-bold tabular-nums text-success">{formatUsd(l.earned)}</p>
+            <p className="text-[11px] text-muted">{l.on ? `${formatUsd(l.amount)} each` : 'Off'}</p>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
 function Body({ team, owned: allOwned }: { team: Team; owned: OwnedPackage[] }) {
   const [filter, setFilter] = useState<Filter>('all');
   // Client request (Dec 2026): a full package link is hidden once the member owns a newer
@@ -67,6 +88,8 @@ function Body({ team, owned: allOwned }: { team: Team; owned: OwnedPackage[] }) 
         <StatBox label="Total sign-ups" value={team.members.length} icon={UserPlus} tone="gold" />
         <StatBox label="Slots left" value={`${slotsLeft} of ${slotsTotal}`} icon={Hexagon} tone="blue" />
       </div>
+
+      {team.levels ? <Levels levels={team.levels} /> : null}
 
       {inviteCode ? (
         <Card className="flex flex-col gap-3 px-4 pb-4 pt-1">

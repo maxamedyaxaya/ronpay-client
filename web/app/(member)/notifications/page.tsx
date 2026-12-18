@@ -14,6 +14,7 @@ import { formatUsd } from '@/lib/money';
 /** Icon, colour and words for each kind (same as the app; CLAUDE.md §4.9). */
 const look: Record<NotificationKind, { icon: LucideIcon; tone: keyof typeof toneBox; title: string; body: string }> = {
   inviteReward: { icon: UserPlus, tone: 'success', title: 'New invite reward', body: '{name} joined from your link and bought a package. You earned {amount}.' },
+  inviteRewardLevel: { icon: UserPlus, tone: 'success', title: 'Team level reward', body: 'Level {level}: {name}, invited by {via}, bought a package. You earned {amount}.' },
   linkSale: { icon: Link2, tone: 'success', title: 'Package link sale', body: '{name} bought {tier} from your package link. You earned {amount}.' },
   dailyReady: { icon: Gift, tone: 'gold', title: 'Daily reward ready', body: 'Your daily reward ({amount}) is ready. Claim it now!' },
   slotsLow: { icon: TriangleAlert, tone: 'gold', title: 'Slots running low', body: 'You have {count} package link slots left on {tier}.' },

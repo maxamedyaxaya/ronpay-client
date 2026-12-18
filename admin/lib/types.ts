@@ -155,7 +155,10 @@ export type WithdrawalRow = {
 };
 
 export type Settings = {
+  /** Level 1 amount (same as inviteLevels[0].amount). */
   inviteReward: bigint;
+  /** Referral levels (§4.5.1): 1 = the direct inviter, 2–3 = the people above. */
+  inviteLevels: InviteLevel[];
   /** Smallest deposit a member can send (§4.3). */
   depositMinimum: bigint;
   /** Always accepted at checkout (a code is required); pays no reward and uses no slot. */
@@ -176,7 +179,10 @@ export type Settings = {
 
 /** What the admin saves for the daily reward: 7 day amounts (Mon–Sun) and which week they are for. */
 export type DailyChange = { enabled: boolean; missedRule: MissedDayRule; days: bigint[]; week: 'this' | 'next' };
-export type SettingsChange = Partial<Omit<Settings, 'daily'>> & { daily?: DailyChange };
+export type InviteLevel = { level: number; on: boolean; amount: bigint };
+/** The 3 levels are saved together, with the admin's required reason (audit log). */
+export type InviteLevelsChange = { levels: { on: boolean; amount: bigint }[]; reason: string };
+export type SettingsChange = Partial<Omit<Settings, 'daily' | 'inviteLevels'>> & { daily?: DailyChange; inviteLevels?: InviteLevelsChange };
 
 export type Poster = { id: string; title: string; imageUrl: string; link: string; active: boolean; order: number };
 

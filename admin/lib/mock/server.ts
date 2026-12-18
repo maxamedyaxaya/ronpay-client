@@ -638,6 +638,16 @@ export async function saveSettings(change: SettingsChange, label: string) {
   if (change.leaderboard && change.leaderboard.periods.length === 0) throw new ApiError('VALIDATION', 'Show at least one period.');
   if (change.supportWhatsApp !== undefined && !/^\d{8,15}$/.test(change.supportWhatsApp))
     throw new ApiError('VALIDATION', 'WhatsApp number: digits only, with the country code (e.g. 252631234567).');
+  const il = change.inviteLevels;
+  if (il) {
+    if (il.levels.length !== 3 || il.levels.some((l) => l.amount < 0n)) throw new ApiError('VALIDATION', 'Set an amount (0 or more) for each of the 3 levels.');
+    if (il.reason.trim().length < 3) throw new ApiError('VALIDATION', 'Enter the reason for these changes.');
+    const show = (ls: { on: boolean; amount: bigint }[]) => ls.map((l, i) => `L${i + 1} ${l.on ? formatUsd(l.amount) : 'off'}`).join(' · ');
+    const before = show(s.inviteLevels);
+    s.inviteLevels = il.levels.map((l, i) => ({ level: i + 1, on: l.on, amount: l.amount }));
+    s.inviteReward = il.levels[0].amount;
+    if (before !== show(s.inviteLevels)) audit('Changed setting', `${label} · invite levels`, before, show(s.inviteLevels), il.reason.trim());
+  }
   const dc = change.daily;
   if (dc) {
     const was = dc.week === 'next' ? s.daily.nextDays : s.daily.days;
@@ -651,7 +661,7 @@ export async function saveSettings(change: SettingsChange, label: string) {
     s.daily.missedRule = dc.missedRule;
   }
   for (const [k, v] of Object.entries(change) as [keyof Settings, unknown][]) {
-    if (k === 'daily') continue;
+    if (k === 'daily' || k === 'inviteLevels') continue;
     const before = describe(s[k]);
     const after = describe(v);
     if (before === after) continue;

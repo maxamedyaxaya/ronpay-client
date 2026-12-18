@@ -108,6 +108,12 @@ function seed() {
 
   const settings: Settings = {
     inviteReward: 500n,
+    // Levels 2 and 3 start off (owner's choice, Dec 2026).
+    inviteLevels: [
+      { level: 1, on: true, amount: 500n },
+      { level: 2, on: false, amount: 0n },
+      { level: 3, on: false, amount: 0n },
+    ],
     depositMinimum: usd(1),
     // Placeholder until the owner picks one. Never the same as a member's code.
     housePurchaseCode: 'RPAY23',
