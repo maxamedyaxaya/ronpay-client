@@ -1,6 +1,6 @@
 # RoomPay — project guide for Claude
 
-RoomPay (formerly RoonPay, then Ronpay) is a membership + referral app for Somaliland/Somalia users. Members top up a wallet,
+RoomPay (formerly RoonPay, then Ronpay) is a membership + referral app. Members top up a wallet,
 buy a package from their wallet balance, share a personal invite link, earn a fixed reward when
 an invited friend makes a deposit, and claim a small daily reward. The owner runs everything from
 a web admin panel. The app is in **English only**. The code folder, package names and URL scheme keep the old `roonpay` spelling; only the name members see is **RoomPay** (capital R and P).
@@ -221,6 +221,6 @@ These values belong in each app's `tailwind-preset.js` as named colors: `bg`, `s
 - Plan first for anything touching money, auth or the schema. Show the plan before writing code.
 - Keep changes small. Run typecheck and tests before you finish.
 - Never change a business rule in section 4 unless the user says so, then update this file in the same change.
-- All text is English only (no Somali) and is written directly in the screen or component that shows it. There is no `i18n` folder or translation setup. Tier, month and day names live in `lib/labels.ts`; use `lib/format.ts` to fill `{placeholders}`.
+- All text is English only and is written directly in the screen or component that shows it. There is no `i18n` folder or translation setup. Tier, month and day names live in `lib/labels.ts`; use `lib/format.ts` to fill `{placeholders}`.
 - No real secrets, keys or customer data in code, tests or commits. Use `.env` + `.env.example`.
 - Explain technical choices to the user in simple English.

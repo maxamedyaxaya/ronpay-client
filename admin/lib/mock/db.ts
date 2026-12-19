@@ -149,7 +149,7 @@ function seed() {
   }));
 
   const methods: PaymentMethod[] = [
-    { id: 'pm-salaam', kind: 'bank', name: 'Salaam Bank', short: 'SB', accountName: 'RoomPay Ltd', number: '0000 0000 0000', branch: 'Hargeisa main branch', enabled: true },
+    { id: 'pm-salaam', kind: 'bank', name: 'Salaam Bank', short: 'SB', accountName: 'RoomPay Ltd', number: '0000 0000 0000', branch: 'Main branch', enabled: true },
     { id: 'pm-zaad', kind: 'mobile', name: 'Zaad', short: 'Z', accountName: 'RoomPay Ltd', number: '000 000', branch: '', enabled: true },
     { id: 'pm-evc', kind: 'mobile', name: 'EVC Plus', short: 'E', accountName: 'RoomPay Ltd', number: '000 001', branch: '', enabled: true },
     { id: 'pm-edahab', kind: 'mobile', name: 'eDahab', short: 'eD', accountName: 'RoomPay Ltd', number: '000 002', branch: '', enabled: true },

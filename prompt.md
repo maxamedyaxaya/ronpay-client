@@ -5,7 +5,7 @@
 
 ---
 
-You are building **Ronpay** (formerly RoonPay), a membership + referral app with a wallet, for Somaliland/Somalia.
+You are building **Ronpay** (formerly RoonPay), a membership + referral app with a wallet.
 Read `CLAUDE.md` first. It holds the stack, the business rules (section 4), the money rules
 (section 5) and the design tokens (section 7). Treat it as the source of truth.
 

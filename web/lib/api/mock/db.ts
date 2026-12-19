@@ -145,8 +145,8 @@ const depositAccounts: DepositAccounts = {
     { key: 'sahal', name: 'Sahal', merchant: '000 003', merchantName: 'RoomPay Ltd' },
   ],
   banks: [
-    { key: 'salaam', name: 'Salaam Bank', short: 'SB', accountName: 'RoomPay Ltd', accountNumber: '0000 0000 0000', branch: 'Hargeisa main branch' },
-    { key: 'other', name: 'Other bank', short: '+', accountName: 'RoomPay Ltd', accountNumber: '0000 0000 0001', branch: 'Hargeisa' },
+    { key: 'salaam', name: 'Salaam Bank', short: 'SB', accountName: 'RoomPay Ltd', accountNumber: '0000 0000 0000', branch: 'Main branch' },
+    { key: 'other', name: 'Other bank', short: '+', accountName: 'RoomPay Ltd', accountNumber: '0000 0000 0001', branch: 'Main branch' },
   ],
 };
 
