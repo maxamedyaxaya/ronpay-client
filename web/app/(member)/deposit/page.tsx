@@ -17,8 +17,8 @@ export default function DepositPage() {
   return (
     <QueryView query={config}>
       {(c) =>
-        // Paused by the admin (Settings): no form, only Contact admin.
-        c.features.deposits === false ? (
+        // Paused by the admin (Settings), or no account to pay to: no form, only Contact admin.
+        c.features.deposits === false || c.depositAccounts.mobile.length + c.depositAccounts.banks.length === 0 ? (
           <PausedPage title="Deposit" what="Deposits" whatsapp={c.settings.supportWhatsApp} back="/wallet" />
         ) : (
           <Body accounts={c.depositAccounts} minimum={c.deposit.minimum} note={c.notes.deposit} />
@@ -34,7 +34,10 @@ function Body({ accounts, minimum, note }: { accounts: DepositAccounts; minimum:
   const key = useIdempotencyKey();
   const selectId = useId();
 
-  const [method, setMethod] = useState<MethodKey>(`mobile:${accounts.mobile[0].key}`);
+  // The admin can have only mobile money or only banks: start on the first method that exists.
+  const methods: MethodKey[] = [...accounts.mobile.map((x) => `mobile:${x.key}` as const), ...accounts.banks.map((x) => `bank:${x.key}` as const)];
+  const [chosen, setMethod] = useState<MethodKey>(methods[0]);
+  const method = methods.includes(chosen) ? chosen : methods[0];
   const [amount, setAmount] = useState('');
   const [payer, setPayer] = useState('');
   const [payerAccount, setPayerAccount] = useState('');
@@ -86,20 +89,24 @@ function Body({ accounts, minimum, note }: { accounts: DepositAccounts; minimum:
           onChange={(e) => setMethod(e.target.value as MethodKey)}
           className="h-12 w-full cursor-pointer rounded-2xl border border-border bg-bg px-4 text-[15px] outline-none focus:border-blue focus:ring-2 focus:ring-blue/25"
         >
-          <optgroup label="Mobile money">
-            {accounts.mobile.map((x) => (
-              <option key={x.key} value={`mobile:${x.key}`}>
-                {x.name}
-              </option>
-            ))}
-          </optgroup>
-          <optgroup label="Bank transfer">
-            {accounts.banks.map((x) => (
-              <option key={x.key} value={`bank:${x.key}`}>
-                {x.key === 'other' ? 'Other bank' : x.name}
-              </option>
-            ))}
-          </optgroup>
+          {accounts.mobile.length ? (
+            <optgroup label="Mobile money">
+              {accounts.mobile.map((x) => (
+                <option key={x.key} value={`mobile:${x.key}`}>
+                  {x.name}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
+          {accounts.banks.length ? (
+            <optgroup label="Bank transfer">
+              {accounts.banks.map((x) => (
+                <option key={x.key} value={`bank:${x.key}`}>
+                  {x.key === 'other' ? 'Other bank' : x.name}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
         </select>
       </Field>
 
