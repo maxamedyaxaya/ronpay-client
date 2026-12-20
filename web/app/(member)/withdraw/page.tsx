@@ -66,8 +66,6 @@ function Body({ available, config, profile }: { available: bigint; config: Confi
   const max = floorToCents(available < dailyLimit ? available : dailyLimit);
   const picks = [minimum, minimum + usd(1), minimum + usd(2)].filter((p) => p <= max);
 
-  if (!profile.emailConfirmed)
-    return <Gate title="Confirm your email first" body="For your safety, withdrawals open after you confirm your email address." href="/confirm-email" action="Confirm email" />;
   if (!method || !number)
     return <Gate title="Add a withdrawal number" body="Tell us which mobile money number your withdrawals should go to." href="/profile/withdraw-number" action="Add withdrawal number" />;
   if (!profile.hasPin) return <Gate title="Set your transaction PIN" body="Every withdrawal is confirmed with a 4-digit PIN. Set yours first." href="/profile/pin" action="Set PIN" />;

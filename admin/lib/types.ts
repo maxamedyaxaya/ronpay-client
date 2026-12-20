@@ -118,7 +118,7 @@ export type DepositRow = {
   amount: bigint;
   ref: string;
   payer: string;
-  /** Last 4 digits only for bank accounts (CLAUDE.md §6: never show full account numbers in logs). */
+  /** Bank transfers only: the account number the member paid from, in full (CLAUDE.md §6). */
   payerAccount: string | null;
   status: DepositStatus;
   reason: string | null;

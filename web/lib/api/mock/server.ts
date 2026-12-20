@@ -394,6 +394,11 @@ export async function markAllNotificationsRead(): Promise<void> {
 
 // ---------- Money actions ----------
 
+/** No money action before the email is confirmed (CLAUDE.md §4.1). */
+function needConfirmedEmail(member: { profile: { emailConfirmed: boolean } }) {
+  if (!member.profile.emailConfirmed) throw new ApiError('EMAIL_NOT_CONFIRMED', 'Confirm your email first');
+}
+
 /**
  * Buy a package from the wallet (CLAUDE.md §4.4). A code is required: another member's code makes
  * the purchase work like buying through their package link (§4.5.2); the admin's house code pays nobody.
@@ -402,6 +407,7 @@ export function buyPackage(tier: TierKey, idempotencyKey: string, code: string, 
   return once(idempotencyKey, () => {
     const buyer = session.current;
     if (!buyer) throw new ApiError('UNAUTHENTICATED', 'Please log in again');
+    needConfirmedEmail(buyer);
     const item = db.catalog.find((c) => c.tier === tier);
     if (!item) throw new ApiError('NOT_FOUND', 'Package not found');
     // No buying a tier again while a package of it still has free slots (§4.4).
@@ -430,6 +436,7 @@ export function buyPackage(tier: TierKey, idempotencyKey: string, code: string, 
 /** Send a deposit for review (CLAUDE.md §4.3). It stays PENDING until an admin approves it. */
 export function submitDeposit(req: DepositRequest, idempotencyKey: string): Promise<{ id: string }> {
   return once(idempotencyKey, () => {
+    needConfirmedEmail(db);
     const reference = req.reference.trim().toUpperCase();
     if (req.amount <= 0n || !req.payer.trim() || !reference) throw new ApiError('INVALID_INPUT', 'Missing details');
     const payerAccount = req.payerAccount?.trim().replace(/\s+/g, ' ') || undefined;
@@ -455,7 +462,7 @@ export function submitDeposit(req: DepositRequest, idempotencyKey: string): Prom
  */
 export function requestWithdrawal(req: WithdrawRequest, idempotencyKey: string): Promise<WithdrawResult> {
   return once(idempotencyKey, () => {
-    if (!db.profile.emailConfirmed) throw new ApiError('EMAIL_NOT_CONFIRMED', 'Confirm your email first');
+    needConfirmedEmail(db);
     if (!db.profile.withdrawNumber || !db.profile.withdrawMethod) throw new ApiError('NO_WITHDRAW_NUMBER', 'Add a withdrawal number first');
     checkPin(req.pin);
     if (req.amount < db.withdraw.minimum) throw new ApiError('BELOW_MINIMUM', 'Below the minimum', { minimum: db.withdraw.minimum });
@@ -486,6 +493,7 @@ export function requestWithdrawal(req: WithdrawRequest, idempotencyKey: string):
 /** Sample data: the next day of the member's one round of 7 (`day` is ignored). */
 export function claimDaily(idempotencyKey: string, _day?: number): Promise<{ amount: bigint }> {
   return once(idempotencyKey, () => {
+    needConfirmedEmail(db);
     const now = new Date();
     const key = dayKey(now);
     if (db.dailyClaims.length >= 7) throw new ApiError('NOT_AVAILABLE', 'All 7 days are collected');

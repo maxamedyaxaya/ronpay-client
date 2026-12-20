@@ -6,7 +6,8 @@ import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { Bell, Hexagon, Home, LogOut, Trophy, User, Users, Wallet, type LucideIcon } from 'lucide-react';
 
-import { Avatar } from '@/components/ui';
+import { ConfirmEmail } from '@/components/ConfirmEmail';
+import { Avatar, QueryView } from '@/components/ui';
 import { useNotifications, useProfile } from '@/lib/api/hooks';
 import { useAuth } from '@/lib/auth';
 import { cn } from '@/lib/cn';
@@ -26,7 +27,6 @@ const NAV: NavItem[] = [
 function section(path: string) {
   if (path.startsWith('/checkout')) return '/packages';
   if (path.startsWith('/deposit') || path.startsWith('/withdraw')) return '/wallet';
-  if (path.startsWith('/confirm-email')) return '/profile';
   return NAV.find((n) => path === n.href || path.startsWith(`${n.href}/`))?.href ?? '';
 }
 
@@ -53,7 +53,15 @@ export function MemberShell({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  return <Frame active={section(path)}>{children}</Frame>;
+  return <ConfirmedOnly frame={(page) => <Frame active={section(path)}>{page}</Frame>}>{children}</ConfirmedOnly>;
+}
+
+/** No member page opens until the email is confirmed (CLAUDE.md §4.1). */
+function ConfirmedOnly({ frame, children }: { frame: (page: ReactNode) => ReactNode; children: ReactNode }) {
+  const profile = useProfile();
+  if (profile.data && !profile.data.emailConfirmed) return <ConfirmEmail email={profile.data.email} />;
+  // The page itself waits too, so nothing of it shows before we know.
+  return frame(<QueryView query={profile}>{() => children}</QueryView>);
 }
 
 function Frame({ active, children }: { active: string; children: ReactNode }) {

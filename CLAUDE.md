@@ -89,8 +89,7 @@ Always run `npm run typecheck` and the tests before saying a task is done. For E
 
 ### 4.1 Accounts
 - Sign up and log in with **email + password only**. One account per email address. There is no Google sign-in and no phone-number login.
-- No code at sign-up: a new member can use the app right away.
-- **Email confirmation:** a 6-digit code is emailed to confirm the address. Until it is confirmed the member can deposit and buy packages, but **cannot withdraw**.
+- **Email confirmation is required** (owner's choice, Dec 2026): right after sign-up a 6-digit code is emailed, and **Confirm your email is the only member screen** until it is entered (app and website; also after logging in again). That screen has Send a new code, Contact admin (WhatsApp) and Log out. The API refuses deposits, package purchases, daily claims and withdrawals with `EMAIL_NOT_CONFIRMED`. The rule covers every member, old accounts included.
 - **Forgot password:** a 6-digit code is emailed, valid 15 minutes, cancelled after 5 wrong tries, rate limited. The screen always says "If this email is registered, we sent a code". After a reset the member is logged out on all devices.
 - Emails are sent with **Brevo** (Dec 2026: works without owning a domain, using one verified sender address). **There is no test mode** (owner's choice, Dec 2026): codes are always emailed and **never shown on screen** anywhere (apps, website or admin). The automatic tests send nothing; with sample data (no API) every code is `123456`.
 - A member gets an **inviter** only at sign-up: from the **invite code** entered on Create account (filled in by itself when they opened an invite link), or from the package link they signed up through (§4.5.2). It is set once at sign-up and **can never be changed**.
@@ -203,7 +202,7 @@ Pages: Dashboard, Users, User detail, Referral tree, Packages, Purchases, Deposi
 - HTTPS only. Hash passwords with argon2. Encrypt secrets.
 - Rate limit login, sign-up, deposit submit and withdrawal endpoints.
 - Validate every input with Zod, both at the API edge and in the app before sending.
-- Never log tokens, passwords, PINs or full account numbers. Members see their own withdrawal number in full, and admins see it in full (owner's choice, Dec 2026); a payer's deposit account stays shortened in the admin lists.
+- Never log tokens, passwords, PINs or full account numbers. Members see their own withdrawal number in full, and admins see it in full, as well as the phone or account number a deposit was paid from (owner's choice, Dec 2026).
 - Back up the database every day automatically.
 
 ## 7. Design system (match the approved design)

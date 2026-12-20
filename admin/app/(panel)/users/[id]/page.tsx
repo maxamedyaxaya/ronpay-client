@@ -59,7 +59,7 @@ function Body({ m }: { m: MemberDetail }) {
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-extrabold">{m.name}</h1>
             <MemberBadge m={m} />
-            {!m.emailConfirmed ? <span className="text-xs text-gold">Email not confirmed · can’t withdraw</span> : null}
+            {!m.emailConfirmed ? <span className="text-xs text-gold">Email not confirmed · can’t use the app yet</span> : null}
           </div>
           <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
             <span>{m.email}</span>

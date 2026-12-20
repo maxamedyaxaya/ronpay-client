@@ -5,7 +5,6 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Check, DollarSign, Gift, Hexagon, Plus, ReceiptText, UserCheck, UserPlus } from 'lucide-react';
 
-import { EmailBanner } from '@/components/EmailBanner';
 import { PackageSlider } from '@/components/PackageCards';
 import { PosterCarousel } from '@/components/PosterCarousel';
 import { InviteActions } from '@/components/Share';
@@ -49,7 +48,6 @@ function HomeBody({ d, config }: { d: Home; config: Config }) {
         </a>
       </header>
 
-      <EmailBanner />
       <BalanceCard d={d} />
       <PosterCarousel posters={d.posters} />
 

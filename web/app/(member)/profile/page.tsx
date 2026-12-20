@@ -5,7 +5,6 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ChevronRight, ExternalLink, LogOut } from 'lucide-react';
 
-import { EmailBanner } from '@/components/EmailBanner';
 import { Card, Toggle } from '@/components/ui';
 import { authApi, type SocialNetwork } from '@/lib/api';
 import { useConfig, useProfile, useUpdateProfile } from '@/lib/api/hooks';
@@ -105,7 +104,6 @@ export default function ProfilePage() {
         </div>
       </header>
 
-      <EmailBanner />
 
       <Group title="Account & security">
         <Row title="Personal details" href="/profile/details" />
