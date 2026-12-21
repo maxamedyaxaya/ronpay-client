@@ -93,7 +93,7 @@ export default function SignUpPage() {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <AuthTitle title="Create your account" body="Join in seconds with your email." />
-      <TextInput label="Full name" icon={User} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Maxamed Yaxaye" autoComplete="name" error={errors.name} />
+      <TextInput label="Full name" icon={User} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" autoComplete="name" error={errors.name} />
       <TextInput label="Email" icon={Mail} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" error={errors.email} />
       <TextInput
         label="Password"

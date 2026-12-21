@@ -140,7 +140,7 @@ function Body({ accounts, minimum, note }: { accounts: DepositAccounts; minimum:
           inputMode={kind === 'mobile' ? 'tel' : 'text'}
           value={payer}
           onChange={(e) => setPayer(e.target.value)}
-          placeholder={kind === 'mobile' ? phonePlaceholder(m.name) : 'e.g. Maxamed Yaxaye'}
+          placeholder={kind === 'mobile' ? phonePlaceholder(m.name) : 'Name on the bank account'}
           error={errors.payer}
         />
       </div>
