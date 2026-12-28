@@ -62,7 +62,7 @@ export function PosterCarousel({ posters }: { posters: Poster[] }) {
       >
         <div className="flex transition-transform duration-500 ease-out" style={{ transform: `translateX(-${current * 100}%)` }}>
           {posters.map((p, i) => {
-            // eslint-disable-next-line @next/next/no-img-element -- admin uploads come from Cloudinary
+            // eslint-disable-next-line @next/next/no-img-element -- admin uploads come from Cloudflare R2, already shrunk
             const img = <img src={p.imageUrl} alt={p.title} draggable={false} className="aspect-[2/1] w-full select-none object-cover" />;
             const box = 'w-full shrink-0';
             const hidden = i !== current;
