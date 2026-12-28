@@ -102,6 +102,8 @@ const settings: Settings & { packageLinkRewardPercent: number; packageLinkSlots:
   // Placeholders until the owner gives the real number and group link.
   supportWhatsApp: '252630000000',
   whatsappGroupUrl: 'https://chat.whatsapp.com/REPLACE-WITH-GROUP-LINK',
+  // Sample only: the real address comes from the API (the APK on R2).
+  androidAppUrl: '/sample-android-app.apk',
   // PLACEHOLDER links until the owner gives the real accounts (admin-editable).
   social: {
     facebook: 'https://www.facebook.com/',

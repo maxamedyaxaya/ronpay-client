@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, CalendarCheck, Gift, Link2, ShieldCheck, Smartphone, UserPlus, Wallet } from 'lucide-react';
 
+import { AndroidDownload } from '@/components/AndroidDownload';
 import { SiteFooter, SiteHeader } from '@/components/site/SiteHeader';
 import { publicConfig, rewardText, slotsText } from '@/lib/api/public';
 import { cn } from '@/lib/cn';
@@ -59,6 +60,7 @@ export default async function LandingPage() {
               Log in
             </Link>
           </div>
+          <AndroidDownload url={settings.androidAppUrl} className="w-full max-w-sm sm:max-w-none" />
         </section>
       </div>
 

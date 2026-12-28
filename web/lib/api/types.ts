@@ -21,6 +21,8 @@ export type Settings = {
   whatsappGroupUrl: string;
   /** "Follow us" links in Profile (admin-editable). Empty string = hidden. */
   social: Record<SocialNetwork, string>;
+  /** Download address of the Android app (APK on R2); null or missing = no download button. */
+  androidAppUrl?: string | null;
 };
 
 export type SocialNetwork = 'facebook' | 'tiktok' | 'instagram' | 'youtube' | 'x' | 'telegram';

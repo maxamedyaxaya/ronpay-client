@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { Check, DollarSign, Gift, Hexagon, Plus, ReceiptText, UserCheck, UserPlus } from 'lucide-react';
 
 import { PackageSlider } from '@/components/PackageCards';
+import { AndroidDownload } from '@/components/AndroidDownload';
 import { PosterCarousel } from '@/components/PosterCarousel';
 import { InviteActions } from '@/components/Share';
 import { TxRow } from '@/components/TxRow';
@@ -49,6 +50,7 @@ function HomeBody({ d, config }: { d: Home; config: Config }) {
       </header>
 
       <BalanceCard d={d} />
+      <AndroidDownload url={settings.androidAppUrl} />
       <PosterCarousel posters={d.posters} />
 
       <div className="grid grid-cols-2 gap-3">
