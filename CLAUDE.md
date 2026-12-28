@@ -26,7 +26,7 @@ Package manager: **npm** (no pnpm, no yarn, **no npm workspaces**). Node 20+, np
 - **There are no shared folders.** Each app keeps everything it needs inside its own folder:
   - `<app>/tailwind-preset.js` — the design tokens from §7 (mobile: `mobile/tailwind-preset.js`). When `admin` is created it gets its own copy with the **same values**; change both together.
   - Money helpers (`lib/money.ts`), Zod schemas, types and constants live inside each app that needs them. Copies of money helpers must behave identically in every app.
-- Each app has its own lint setup (e.g. `mobile/eslint.config.js`). The mobile, admin and web tsconfigs extend the root `tsconfig.base.json`; `api` has the same options written in its own tsconfig, so it stands alone.
+- Each app has its own lint setup (e.g. `mobile/eslint.config.js`). The admin and web tsconfigs extend the root `tsconfig.base.json`; `api` and `mobile` have the same options written in their own tsconfig, so they stand alone (an EAS build uploads only `mobile/`).
 - **Three GitHub repositories** (Dec 2026): `api/` is **ronpay-server** (with a short `api/CLAUDE.md`), `mobile/` is **ronpay-app**, and the root with `admin/`, `web/` and `docs/` is **ronpay-client** (it ignores `api/` and `mobile/`). Each is its own git repository; on a developer's computer they sit in this one folder as shown above.
 
 ## 2. Stack
